@@ -1,0 +1,6 @@
+Initial release of Cipher Pursuit (1.0.0):
+- 12 Contract Missions across 4 biomes plus Endless Pursuit with dynamic road forks
+- Supercar-to-Hydrofoil Boathouse morphing across road and coastal water channels
+- 5 tactical gadgets (Oil Slick, Smoke Screen, Homing SAM, EMP Burst, Nitro Shield) and Vanguard Weapons Rig docking
+- 3 unlockable spy interceptors and Goliath APC / Typhoon Gunboat bosses
+- 100% offline, ad-free, and accessible with Left-Handed HUD and Reduced Motion

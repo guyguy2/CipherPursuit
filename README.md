@@ -26,5 +26,6 @@ JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
   ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease :app:bundleRelease
 ```
 
-## License
-Licensed under the [MIT](LICENSE) License (`Copyright (c) 2026 guyguy2`).
+## Privacy & License
+- **Privacy Policy:** [https://guyguy2.github.io/CipherPursuit/privacy.html](https://guyguy2.github.io/CipherPursuit/privacy.html) (100% offline, zero data collection, zero ads)
+- **License:** Licensed under the [MIT](LICENSE) License (`Copyright (c) 2026 guyguy2`).

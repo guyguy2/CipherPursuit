@@ -1,0 +1,23 @@
+Cipher Pursuit is a 16-bit arcade spy-car combat racer inspired by classic highway pursuit adventures. Tear down enemy interceptors across four treacherous biomes, morph into a hydrofoil skimmer on coastal waterways, and dock mid-chase inside the Vanguard Weapons Rig - offline and ad-free.
+
+FOUR BIOMES & BOATHOUSE MORPHING
+- Metro Expressway: High-speed four-lane asphalt corridors, heavy syndicate traffic, and the Goliath APC blockade.
+- Canyon Switchbacks: Narrow three-lane gorges, falling boulder hazards, and elevated Skyhammer Gunship sweeps.
+- Alpine Ice Pass: Black-ice hairpins where modulating Low, Cruise, and Turbo throttle keeps your tires planted.
+- Coastal Causeway: Blast through Boathouse Gates to morph seamlessly between Supercar and Hydrofoil Skimmer across river islands against Barrel Barges, Torpedo Skiffs, and the Typhoon Gunboat.
+
+WEAPONS RIG, GADGETS & INTERCEPTORS
+- Vanguard Weapons Rig: Match speed and steer up the rear ramp mid-chase to repair +2 armor, refill both gadget slots, and swap tactical gear on the fly.
+- Five Tactical Gadgets: Deploy Oil Slick, Smoke Screen, Homing SAM Rockets, EMP Burst, and Nitro Shield.
+- Three Unlockable Chassis: Earn Contract Stars to unlock Kestrel-GT (Agile Recon) and Bastion-R8 (Heavy Enforcer) alongside Cipher-7.
+- Asymmetric Syndicate Roster: Outsmart Vandal Side-Rammers, Razorback Blade-Wheels, rear-armored Sapper Mine-Droppers, and Skyhammer Gunships while protecting civilian traffic.
+
+12 CONTRACT MISSIONS & ENDLESS PURSUIT
+- Complete 12 curated Contract Missions for up to 36 Stars across Rookie, Agent, and Veteran difficulty modes.
+- Push for high multipliers across biome-locking road forks in Endless Pursuit with a local Top-5 leaderboard.
+
+TOUCH-FIRST & 100% OFFLINE
+- Responsive drag steering and throttle control with optional Auto-Fire, Left-Handed HUD, adjustable Steer Sensitivity, and Reduced Motion.
+- Zero ads, zero accounts, zero tracking, and zero internet permission required.
+
+Source code & feedback: https://github.com/guyguy2/CipherPursuit
