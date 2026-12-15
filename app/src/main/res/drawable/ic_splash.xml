@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cipher-7 Interceptor emblem centered cleanly inside 2/3 splash safe circle -->
+    <path
+        android:fillColor="#0B1020"
+        android:pathData="M54,24a30,30 0,1 0,0 60a30,30 0,1 0,0 -60z"
+        android:strokeWidth="2.8"
+        android:strokeColor="#22D3EE" />
+    <!-- Road chevron -->
+    <path
+        android:fillColor="#18223D"
+        android:pathData="M38,76 L47,34 L61,34 L70,76 Z" />
+    <!-- Center highway dash -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M53,36h2v10h-2z M53,52h2v10h-2z M53,68h2v6h-2z" />
+    <!-- Interceptor silhouette -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M48,34 L60,34 L64,45 L64,67 L60,71 L48,71 L44,67 L44,45 Z" />
+    <!-- Cyan canopy -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M48,45 L60,45 L58,54 L50,54 Z" />
+    <!-- Twin hood cannons -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M46,29h2v5h-2z M60,29h2v5h-2z" />
+    <!-- Tail lights -->
+    <path
+        android:fillColor="#FB7185"
+        android:pathData="M46,68h4v2h-4z M58,68h4v2h-4z" />
+</vector>

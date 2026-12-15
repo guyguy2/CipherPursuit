@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CipherPursuit.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/game_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_branding_happy_puppy</item>
+        <item name="postSplashScreenTheme">@style/Theme.CipherPursuit</item>
+    </style>
+</resources>

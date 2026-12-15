@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Radar ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,23a31,31 0,1 0,0 62a31,31 0,1 0,0 -62z"
+        android:strokeWidth="2.4"
+        android:strokeColor="#22D3EE" />
+    <!-- Center stripe -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M53,26h2v10h-2z M53,74h2v10h-2z" />
+    <!-- Spy supercar -->
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M45,35 L63,35 L67,46 L67,69 L63,73 L45,73 L41,69 L41,46 Z" />
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M46,35 L55,35 L55,73 L45,73 L42,69 L42,46 Z" />
+    <!-- Cyan stripe & windshield -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M53,35h2v38h-2z" />
+    <path
+        android:fillColor="#0E7490"
+        android:pathData="M47,45 L61,45 L59,56 L49,56 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M48,46 L58,46 L57,51 L49,51 Z" />
+    <!-- Autocannons -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M45,28h3v8h-3z M60,28h3v8h-3z" />
+    <!-- Taillights -->
+    <path
+        android:fillColor="#FB7185"
+        android:pathData="M44,70h5v2.5h-5z M59,70h5v2.5h-5z" />
+</vector>
