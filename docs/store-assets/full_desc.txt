@@ -1,4 +1,4 @@
-Cipher Pursuit is a 16-bit arcade spy-car combat racer inspired by classic highway pursuit adventures. Tear down enemy interceptors across four treacherous biomes, morph into a hydrofoil skimmer on coastal waterways, and dock mid-chase inside the Vanguard Weapons Rig - offline and ad-free.
+Cipher Pursuit is a 16-bit arcade spy-car combat racer inspired by classic highway pursuit adventures. Tear down enemy interceptors across four treacherous biomes, morph into a hydrofoil skimmer on coastal waterways, and dock mid-chase inside the Vanguard Weapons Rig - offline-first, with no ads.
 
 FOUR BIOMES & BOATHOUSE MORPHING
 - Metro Expressway: High-speed four-lane asphalt corridors, heavy syndicate traffic, and the Goliath APC blockade.
@@ -16,7 +16,7 @@ WEAPONS RIG, GADGETS & INTERCEPTORS
 - Complete 12 curated Contract Missions for up to 36 Stars across Rookie, Agent, and Veteran difficulty modes.
 - Push for high multipliers across biome-locking road forks in Endless Pursuit with a local Top-5 leaderboard.
 
-TOUCH-FIRST & 100% OFFLINE
+TOUCH-FIRST, 100% OFFLINE & AD-FREE
 - Responsive drag steering and throttle control with optional Auto-Fire, Left-Handed HUD, adjustable Steer Sensitivity, and Reduced Motion.
 - Zero ads, zero accounts, zero tracking, and zero internet permission required.
 
