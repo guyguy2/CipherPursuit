@@ -11,22 +11,46 @@ import kotlin.math.pow
 class UiLayoutAndTouchTargetTest {
 
     @Test
-    fun `touch targets meet 48dp and 72u floor on Pixel 10 20_9 and iPad 4_3`() {
-        val viewports = listOf(
-            // Pixel 10 portrait (1080x2400, ExtendViewport 540x960 -> 540 x 1200)
-            Triple(540f to 1200f, 1080 to 2400, 2.625f),
-            // iPad 4:3 portrait (1668x2224, ExtendViewport 540x960 -> 720 x 960)
-            Triple(720f to 960f, 1668 to 2224, 2.0f),
+    fun `touch targets meet 48dp and 72u floor on phones and iPads`() {
+        data class ViewportCase(
+            val label: String,
+            val world: Pair<Float, Float>,
+            val screen: Pair<Int, Int>,
+            val density: Float,
+            val safe: SafeWorldMargins,
         )
 
-        for ((world, screen, density) in viewports) {
+        val viewports = listOf(
+            // Pixel 10 portrait (1080x2400, ExtendViewport 540x960 -> 540 x 1200)
+            ViewportCase("Pixel 10", 540f to 1200f, 1080 to 2400, 2.625f, SafeWorldMargins(top = 36f, bottom = 24f)),
+            // iPhone 17 logical points (402x874, density=1.0, ExtendViewport 540x960 -> 540 x 1174)
+            ViewportCase(
+                "iPhone 17",
+                540f to 1174f,
+                402 to 874,
+                1.0f,
+                SafeWorldMargins(top = (62f / 874f) * 1174f, bottom = (34f / 874f) * 1174f),
+            ),
+            // iPad 4:3 portrait (1668x2224, ExtendViewport 540x960 -> 720 x 960)
+            ViewportCase("iPad 4:3", 720f to 960f, 1668 to 2224, 2.0f, SafeWorldMargins(top = 36f, bottom = 24f)),
+            // iPad Pro 13-inch M5 logical points (1032x1376, density=1.0, ExtendViewport 540x960 -> 720 x 960)
+            ViewportCase(
+                "iPad Pro 13-inch",
+                720f to 960f,
+                1032 to 1376,
+                1.0f,
+                SafeWorldMargins(top = (24f / 1376f) * 960f, bottom = (20f / 1376f) * 960f),
+            ),
+        )
+
+        for (case in viewports) {
             val layout = UiLayoutCalculator.compute(
-                worldW = world.first,
-                worldH = world.second,
-                safe = SafeWorldMargins(top = 36f, bottom = 24f, left = 0f, right = 0f),
-                screenWpx = screen.first,
-                screenHpx = screen.second,
-                densityScale = density,
+                worldW = case.world.first,
+                worldH = case.world.second,
+                safe = case.safe,
+                screenWpx = case.screen.first,
+                screenHpx = case.screen.second,
+                densityScale = case.density,
                 leftHandedHud = false,
                 autoFire = false,
             )
@@ -47,6 +71,8 @@ class UiLayoutAndTouchTargetTest {
                 "pauseRestartBtn" to layout.pauseRestartBtn,
                 "pauseSettingsBtn" to layout.pauseSettingsBtn,
                 "pauseMenuBtn" to layout.pauseMenuBtn,
+                "resultPrimaryBtn" to layout.resultPrimaryBtn,
+                "resultMenuBtn" to layout.resultMenuBtn,
                 "confirmCancelBtn" to layout.confirmCancelBtn,
                 "confirmAcceptBtn" to layout.confirmAcceptBtn,
                 "settingsSoundRow" to layout.settingsSoundRow,
@@ -58,13 +84,33 @@ class UiLayoutAndTouchTargetTest {
                 "settingsSensRow" to layout.settingsSensRow,
                 "settingsDiffRow" to layout.settingsDiffRow,
                 "settingsAboutBtn" to layout.settingsAboutBtn,
+                "aboutPrivacyBtn" to layout.aboutPrivacyBtn,
+                "aboutRateBtn" to layout.aboutRateBtn,
+                "aboutCloseBtn" to layout.aboutCloseBtn,
+                "highScoreResetBtn" to layout.highScoreResetBtn,
                 "listBackBtn" to layout.listBackBtn,
             )
 
             for ((name, rect) in buttons) {
-                assertTrue("$name width ${rect.w} < ${layout.touchFloorWorld}", rect.w >= layout.touchFloorWorld)
-                assertTrue("$name height ${rect.h} < ${layout.touchFloorWorld}", rect.h >= layout.touchFloorWorld)
+                assertTrue(
+                    "[${case.label}] $name width ${rect.w} < ${layout.touchFloorWorld}",
+                    rect.w >= layout.touchFloorWorld,
+                )
+                assertTrue(
+                    "[${case.label}] $name height ${rect.h} < ${layout.touchFloorWorld}",
+                    rect.h >= layout.touchFloorWorld,
+                )
             }
+
+            // Ensure top HUD clears Dynamic Island / status bar safe margin and deck clears home indicator.
+            assertTrue(
+                "[${case.label}] hudBar top exceeds safe area",
+                layout.hudBar.y + layout.hudBar.h <= case.world.second - case.safe.top + 0.01f,
+            )
+            assertTrue(
+                "[${case.label}] steerDeck bottom intrudes on safe area",
+                layout.steerDeck.y >= case.safe.bottom - 0.01f,
+            )
         }
     }
 

@@ -19,10 +19,14 @@ class IosPlatformBridge(
     override val appVersionName: String,
     override val appVersionCode: Int,
     private val safeInsetsProvider: () -> SafeInsetsPx,
+    private val windowBoundsProvider: () -> Pair<Int, Int>? = { null },
 ) : PlatformBridge {
 
+    @Suppress("DEPRECATION")
     private val lightGen by lazy { UIImpactFeedbackGenerator(UIImpactFeedbackStyle.Light) }
+    @Suppress("DEPRECATION")
     private val mediumGen by lazy { UIImpactFeedbackGenerator(UIImpactFeedbackStyle.Medium) }
+    @Suppress("DEPRECATION")
     private val heavyGen by lazy { UIImpactFeedbackGenerator(UIImpactFeedbackStyle.Heavy) }
 
     override val storeDisplayName: String = "App Store"
@@ -31,6 +35,10 @@ class IosPlatformBridge(
     override fun readSafeInsetsPx(): SafeInsetsPx = safeInsetsProvider()
 
     override fun readScreenSizePx(): Pair<Int, Int> {
+        windowBoundsProvider()?.let { (w, h) ->
+            return w.coerceAtLeast(1) to h.coerceAtLeast(1)
+        }
+        @Suppress("DEPRECATION")
         val bounds = UIScreen.getMainScreen().bounds
         val w = bounds.size.width.toInt().coerceAtLeast(1)
         val h = bounds.size.height.toInt().coerceAtLeast(1)
@@ -48,11 +56,13 @@ class IosPlatformBridge(
     override fun triggerHaptic(kind: HapticKind) {
         runOnMainThread {
             try {
-                when (kind) {
-                    HapticKind.UI_TAP, HapticKind.CANNON_FIRE -> lightGen.impactOccurred()
-                    HapticKind.GADGET_FIRE, HapticKind.HIT_IMPACT, HapticKind.RIG_DOCK -> mediumGen.impactOccurred()
-                    HapticKind.EXPLOSION, HapticKind.CIVILIAN_PENALTY, HapticKind.GAME_OVER -> heavyGen.impactOccurred()
+                val generator = when (kind) {
+                    HapticKind.UI_TAP, HapticKind.CANNON_FIRE -> lightGen
+                    HapticKind.GADGET_FIRE, HapticKind.HIT_IMPACT, HapticKind.RIG_DOCK -> mediumGen
+                    HapticKind.EXPLOSION, HapticKind.CIVILIAN_PENALTY, HapticKind.GAME_OVER -> heavyGen
                 }
+                generator.prepare()
+                generator.impactOccurred()
             } catch (_: Throwable) {
                 // Best effort on simulator / unsupported hardware.
             }

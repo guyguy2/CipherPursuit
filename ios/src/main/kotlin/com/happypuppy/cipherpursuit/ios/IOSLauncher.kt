@@ -30,6 +30,7 @@ class IOSLauncher : IOSApplication.Delegate() {
             appVersionName = versionName,
             appVersionCode = versionCode,
             safeInsetsProvider = { readSafeAreaInsets() },
+            windowBoundsProvider = { readWindowBoundsPoints() },
         )
         return IOSApplication(CipherPursuitGdxGame(bridge = bridge), config).also {
             iosApplication = it
@@ -54,6 +55,15 @@ class IOSLauncher : IOSApplication.Delegate() {
         }
     } catch (_: Throwable) {
         SafeInsetsPx()
+    }
+
+    private fun readWindowBoundsPoints(): Pair<Int, Int>? = try {
+        val bounds = iosApplication?.uiWindow?.bounds ?: return null
+        val w = bounds.size.width.toInt()
+        val h = bounds.size.height.toInt()
+        if (w > 0 && h > 0) w to h else null
+    } catch (_: Throwable) {
+        null
     }
 
     companion object {
