@@ -34,3 +34,7 @@ Thumbs.db
 # Local agent/tooling symlinks
 .agents/
 .claude/
+
+# Python cache
+__pycache__/
+*.pyc
