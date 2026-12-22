@@ -120,6 +120,7 @@ object VehiclePhysics {
         inputActive: Boolean,
         dt: Float,
         events: MutableList<SimEvent>,
+        directSteerDeltaX: Float = 0f,
     ) {
         if (player.invulnTimer > 0f) player.invulnTimer = (player.invulnTimer - dt).coerceAtLeast(0f)
         if (player.spinoutTimer > 0f) player.spinoutTimer = (player.spinoutTimer - dt).coerceAtLeast(0f)
@@ -236,20 +237,47 @@ object VehiclePhysics {
             }
         }
 
+        val maxVx = MAX_LATERAL_SPEED * chassis.lateralAgility
         if (player.spinoutTimer > 0f) {
             player.vx += sign(player.vx + 1f) * 180f * dt
+            player.vx = player.vx.coerceIn(-maxVx, maxVx)
+            player.localX += player.vx * dt
+        } else if (abs(directSteerDeltaX) > 0.001f) {
+            // Crisp direct touch-drag tracking scaled by biome surface & chassis agility
+            val directFactor = when {
+                road.isIceZone -> (0.42f + chassis.iceTractionBonus).coerceAtMost(0.90f) * chassis.lateralAgility
+                road.isWaterChannel -> 0.90f * chassis.lateralAgility
+                road.biome == Biome.CANYON_SWITCHBACKS && onShoulder -> 0.78f * chassis.lateralAgility
+                else -> chassis.lateralAgility
+            }
+            val clampedDelta = (directSteerDeltaX * directFactor).coerceIn(-MAX_DIRECT_STEP_X, MAX_DIRECT_STEP_X)
+            if (road.isIceZone) {
+                // On ice, blend direct delta into slip velocity so black-ice inertia stays tactile
+                player.localX += clampedDelta * 0.60f
+                val targetVx = (clampedDelta / dt.coerceAtLeast(1f / 120f)).coerceIn(-maxVx, maxVx)
+                player.vx += (targetVx - player.vx) * 0.45f
+            } else {
+                player.localX += clampedDelta
+                // Reflect instantaneous lateral velocity for sprite lean angle, tire screech, and rig docking
+                val instantVx = (clampedDelta / dt.coerceAtLeast(1f / 120f)).coerceIn(-maxVx, maxVx)
+                player.vx = player.vx * 0.25f + instantVx * 0.75f
+            }
         } else {
-            val accel = steerInput.coerceIn(-1f, 1f) * BASE_LATERAL_ACCEL * traction
+            val clampedSteer = steerInput.coerceIn(-1f, 1f)
+            // Boost turn-in when reversing direction so lane snaps feel instant
+            val reversing = clampedSteer != 0f && player.vx != 0f && sign(clampedSteer) != sign(player.vx)
+            val reversalBoost = if (reversing && !road.isIceZone) 1.65f else 1.0f
+            val accel = clampedSteer * BASE_LATERAL_ACCEL * traction * reversalBoost
+            // Use lighter drag while actively steering on dry grip so full lateral speed is reachable
+            val activeDamping = if (!road.isIceZone && abs(clampedSteer) > 0.01f && !reversing) 0.12f else dampingPerSec
             player.vx += accel * dt
-            player.vx *= dampingPerSec.pow(dt)
-            if (abs(steerInput) < 0.01f && abs(player.vx) < 6f && !road.isIceZone) {
+            player.vx *= activeDamping.pow(dt)
+            if (abs(clampedSteer) < 0.01f && abs(player.vx) < 8f && !road.isIceZone) {
                 player.vx = 0f
             }
+            player.vx = player.vx.coerceIn(-maxVx, maxVx)
+            player.localX += player.vx * dt
         }
-
-        val maxVx = MAX_LATERAL_SPEED * chassis.lateralAgility
-        player.vx = player.vx.coerceIn(-maxVx, maxVx)
-        player.localX += player.vx * dt
 
         // Fork central divider nose/median deflection
         if (road.forkActive && road.dividerHalfWidth > 6f) {
@@ -424,6 +452,7 @@ object VehiclePhysics {
     }
 
     const val BARRIER_MARGIN = 28f
-    const val BASE_LATERAL_ACCEL = 1850f
-    const val MAX_LATERAL_SPEED = 390f
+    const val BASE_LATERAL_ACCEL = 3600f
+    const val MAX_LATERAL_SPEED = 620f
+    const val MAX_DIRECT_STEP_X = 68f
 }

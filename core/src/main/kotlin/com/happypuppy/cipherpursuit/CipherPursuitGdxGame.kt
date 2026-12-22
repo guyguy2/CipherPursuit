@@ -258,6 +258,10 @@ class CipherPursuitGdxGame(
                     held = controls.isSteeringHeld,
                     manualFire = controls.isManualFireHeld,
                 )
+                val directDx = controls.consumePendingSteerDelta()
+                if (directDx != 0f) {
+                    engine.addDirectSteerDelta(directDx)
+                }
                 engine.stepFrame(rawDt)
                 controls.decayPerFrame(rawDt)
 

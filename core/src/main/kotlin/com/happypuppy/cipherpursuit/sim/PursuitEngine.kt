@@ -115,6 +115,7 @@ class PursuitEngine {
     private var throttleInput: Float = 0f
     private var inputHeld: Boolean = false
     private var manualFireHeld: Boolean = false
+    private var pendingDirectSteerDeltaX: Float = 0f
 
     private var lastForkWarningDist: Float = -1000f
     private var lastIceWarningDist: Float = -1000f
@@ -185,6 +186,7 @@ class PursuitEngine {
         throttleInput = 0f
         inputHeld = false
         manualFireHeld = false
+        pendingDirectSteerDeltaX = 0f
 
         for (p in particles) p.active = false
         pendingEvents.clear()
@@ -216,6 +218,10 @@ class PursuitEngine {
         throttleInput = throttle.coerceIn(-1f, 1f)
         inputHeld = held
         manualFireHeld = manualFire
+    }
+
+    fun addDirectSteerDelta(deltaWorldX: Float) {
+        pendingDirectSteerDeltaX = (pendingDirectSteerDeltaX + deltaWorldX).coerceIn(-220f, 220f)
     }
 
     fun swapSlotGadget(isSlotA: Boolean, newGadget: GadgetType) {
@@ -401,6 +407,8 @@ class PursuitEngine {
         }
 
         // Step Player
+        val directDx = pendingDirectSteerDeltaX
+        pendingDirectSteerDeltaX = 0f
         VehiclePhysics.stepPlayer(
             player = player,
             chassis = chassis,
@@ -410,6 +418,7 @@ class PursuitEngine {
             inputActive = inputHeld,
             dt = dt,
             events = pendingEvents,
+            directSteerDeltaX = directDx,
         )
 
         // Step Weapons Rig

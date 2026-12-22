@@ -323,7 +323,9 @@ class RoadTrack {
             }
             // Dampen spine curve during fork so both branches stay inside corridor [-270..270]
             out.centerOffsetX = centerX * (1f - 0.65f * progress)
-            val sep = (RoadSample.BRANCH_HALF_WIDTH + RoadSample.DIVIDER_HALF_WIDTH) * progress
+            val baseSep = out.halfWidth * 0.5f
+            val targetSep = RoadSample.BRANCH_HALF_WIDTH + RoadSample.DIVIDER_HALF_WIDTH
+            val sep = lerp(baseSep, targetSep, progress)
             out.forkActive = progress > 0.02f
             out.forkProgress = progress
             out.forkSeparation = sep
@@ -335,7 +337,8 @@ class RoadTrack {
             out.rightBiome = biome
             out.leftIsWater = inWater
             out.rightIsWater = inWater
-            out.dividerHalfWidth = RoadSample.DIVIDER_HALF_WIDTH * progress
+            val gap = (out.rightCenterX - out.rightHalfWidth) - (out.leftCenterX + out.leftHalfWidth)
+            out.dividerHalfWidth = (gap * 0.5f).coerceAtLeast(0f)
         } else {
             out.forkActive = false
             out.forkProgress = 0f
@@ -425,7 +428,9 @@ class RoadTrack {
             val t = ((d - forkWindowStart) / FORK_SPLIT_LEN).coerceIn(0f, 1f)
             val progress = smoothStep(t)
             out.centerOffsetX = centerX * (1f - 0.7f * progress)
-            val sep = (RoadSample.BRANCH_HALF_WIDTH + RoadSample.DIVIDER_HALF_WIDTH) * progress
+            val baseSep = out.halfWidth * 0.5f
+            val targetSep = RoadSample.BRANCH_HALF_WIDTH + RoadSample.DIVIDER_HALF_WIDTH
+            val sep = lerp(baseSep, targetSep, progress)
             out.forkActive = progress > 0.02f
             out.forkProgress = progress
             out.forkSeparation = sep
@@ -437,7 +442,8 @@ class RoadTrack {
             out.rightBiome = seg.rightForkBiome
             out.leftIsWater = seg.leftForkWater
             out.rightIsWater = seg.rightForkWater
-            out.dividerHalfWidth = RoadSample.DIVIDER_HALF_WIDTH * progress
+            val gap = (out.rightCenterX - out.rightHalfWidth) - (out.leftCenterX + out.leftHalfWidth)
+            out.dividerHalfWidth = (gap * 0.5f).coerceAtLeast(0f)
         } else {
             out.forkActive = false
             out.forkProgress = 0f

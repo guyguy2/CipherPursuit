@@ -224,4 +224,43 @@ class VehiclePhysicsTest {
         VehiclePhysics.stepWeaponsRig(rig, player, RoadSample(), ChassisSpec.CIPHER_7, ammo, 1f / 60f, events)
         assertTrue(rig.cooldownTimer <= 4f)
     }
+
+    @Test
+    fun `direct touch drag delta moves car immediately and respects ice traction`() {
+        val pAsphalt = PlayerVehicleState().apply { reset(ChassisSpec.CIPHER_7) }
+        val pIce = PlayerVehicleState().apply { reset(ChassisSpec.CIPHER_7) }
+        val asphalt = RoadSample().apply { isIceZone = false; surface = RoadSurface.ASPHALT; halfWidth = 156f }
+        val ice = RoadSample().apply { isIceZone = true; surface = RoadSurface.ICE_SHEET; halfWidth = 156f }
+        val events = mutableListOf<SimEvent>()
+
+        VehiclePhysics.stepPlayer(
+            pAsphalt, ChassisSpec.CIPHER_7, asphalt,
+            steerInput = 0f, throttleInput = 0f, inputActive = true, dt = 1f / 60f,
+            events = events, directSteerDeltaX = 30f,
+        )
+        VehiclePhysics.stepPlayer(
+            pIce, ChassisSpec.CIPHER_7, ice,
+            steerInput = 0f, throttleInput = 0f, inputActive = true, dt = 1f / 60f,
+            events = events, directSteerDeltaX = 30f,
+        )
+
+        assertEquals(30f, pAsphalt.localX, 0.5f)
+        assertTrue("Expected direct touch steering on ice to slide less than asphalt", pIce.localX < pAsphalt.localX)
+        assertTrue("Expected lateral velocity to track drag direction for lean & rig checks", pAsphalt.vx > 0f)
+    }
+
+    @Test
+    fun `counter steering snaps direction rapidly on asphalt`() {
+        val player = PlayerVehicleState().apply {
+            reset(ChassisSpec.CIPHER_7)
+            vx = 450f
+        }
+        val road = RoadSample().apply { halfWidth = 156f }
+        val events = mutableListOf<SimEvent>()
+
+        repeat(8) {
+            VehiclePhysics.stepPlayer(player, ChassisSpec.CIPHER_7, road, -1f, 0f, true, 1f / 60f, events)
+        }
+        assertTrue("Expected rapid reversal from +450 to negative vx, got ${player.vx}", player.vx < -200f)
+    }
 }

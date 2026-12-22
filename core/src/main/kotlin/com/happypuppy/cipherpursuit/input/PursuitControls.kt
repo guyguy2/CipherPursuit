@@ -5,8 +5,9 @@ import kotlin.math.abs
 
 /**
  * Multi-touch pointer-isolated portrait controls:
- * - Relative horizontal drag (3.0 u deadzone, 0.7x..1.6x sensitivity) + vertical throttle deck
- * - Edge-anchored Gadget A / Gadget B triggers + optional manual FIRE button
+ * - Responsive 1:1-feel relative horizontal drag (initial touch-slop only, zero per-event deadzone loss)
+ *   + direct world-delta channel (`consumePendingSteerDelta`) so slow & fast finger drags track crisply
+ * - Vertical throttle deck + edge-anchored Gadget A / Gadget B triggers + optional manual FIRE button
  * - Hardware keyboard parity (WASD / Arrows, Space, 1/J, 2/K)
  */
 class PursuitControls {
@@ -16,8 +17,11 @@ class PursuitControls {
 
     private var steerPointerId: Int = -1
     private var steerLastX: Float = 0f
+    private var steerOriginX: Float = 0f
     private var steerOriginY: Float = 0f
+    private var steerSlopCleared: Boolean = false
     private var touchSteerAccum: Float = 0f
+    private var pendingSteerDeltaX: Float = 0f
     private var touchThrottle: Float = 0f
 
     private var firePointerId: Int = -1
@@ -55,7 +59,9 @@ class PursuitControls {
     fun reset() {
         steerPointerId = -1
         firePointerId = -1
+        steerSlopCleared = false
         touchSteerAccum = 0f
+        pendingSteerDeltaX = 0f
         touchThrottle = 0f
         keyLeft = false
         keyRight = false
@@ -64,9 +70,15 @@ class PursuitControls {
         keyFire = false
     }
 
+    fun consumePendingSteerDelta(): Float {
+        val dx = pendingSteerDeltaX
+        pendingSteerDeltaX = 0f
+        return dx
+    }
+
     fun decayPerFrame(dt: Float) {
-        // Decay accumulated relative steer pulse smoothly so finger stops don't drift
-        touchSteerAccum *= (1f - (14f * dt).coerceAtMost(0.95f))
+        // Decay visual/lean steer pulse smoothly when finger stops moving
+        touchSteerAccum *= (1f - (10f * dt).coerceAtMost(0.9f))
         if (abs(touchSteerAccum) < 0.01f) touchSteerAccum = 0f
     }
 
@@ -92,18 +104,24 @@ class PursuitControls {
         }
         if (steerPointerId == -1 && layout.steerDeck.contains(worldX, worldY)) {
             steerPointerId = pointer
+            steerOriginX = worldX
             steerLastX = worldX
             steerOriginY = worldY
+            steerSlopCleared = false
             touchSteerAccum = 0f
+            pendingSteerDeltaX = 0f
             touchThrottle = 0f
             return true
         }
         // Fallback: allow steering touch anywhere below HUD outside buttons
         if (steerPointerId == -1 && worldY < layout.hudBar.y) {
             steerPointerId = pointer
+            steerOriginX = worldX
             steerLastX = worldX
             steerOriginY = worldY
+            steerSlopCleared = false
             touchSteerAccum = 0f
+            pendingSteerDeltaX = 0f
             touchThrottle = 0f
             return true
         }
@@ -115,13 +133,22 @@ class PursuitControls {
 
         val dx = worldX - steerLastX
         steerLastX = worldX
-        if (abs(dx) > JITTER_DEADZONE_U) {
-            val net = dx - kotlin.math.sign(dx) * JITTER_DEADZONE_U
-            touchSteerAccum = (touchSteerAccum + (net / 22f) * steerSensitivity).coerceIn(-1f, 1f)
+
+        if (!steerSlopCleared) {
+            if (abs(worldX - steerOriginX) > JITTER_DEADZONE_U) {
+                steerSlopCleared = true
+                val initDx = (worldX - steerOriginX) * DIRECT_STEER_GAIN * steerSensitivity
+                pendingSteerDeltaX += initDx
+                touchSteerAccum = (touchSteerAccum + (worldX - steerOriginX) / 10f * steerSensitivity).coerceIn(-1f, 1f)
+            }
+        } else if (dx != 0f) {
+            // Zero per-event deadzone subtraction so smooth 60-120 Hz drags track 1:1
+            pendingSteerDeltaX += dx * DIRECT_STEER_GAIN * steerSensitivity
+            touchSteerAccum = (touchSteerAccum + (dx / 10f) * steerSensitivity).coerceIn(-1f, 1f)
         }
 
         val dy = worldY - steerOriginY
-        touchThrottle = if (abs(dy) < 10f) 0f else (dy / 72f).coerceIn(-1f, 1f)
+        touchThrottle = if (abs(dy) < 10f) 0f else (dy / 68f).coerceIn(-1f, 1f)
         return true
     }
 
@@ -129,7 +156,9 @@ class PursuitControls {
         var handled = false
         if (pointer == steerPointerId) {
             steerPointerId = -1
+            steerSlopCleared = false
             touchSteerAccum = 0f
+            pendingSteerDeltaX = 0f
             touchThrottle = 0f
             handled = true
         }
@@ -155,6 +184,7 @@ class PursuitControls {
     }
 
     companion object {
-        const val JITTER_DEADZONE_U = 3.0f
+        const val JITTER_DEADZONE_U = 1.5f
+        const val DIRECT_STEER_GAIN = 1.0f
     }
 }

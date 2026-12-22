@@ -61,6 +61,7 @@ class PursuitUiOverlay(
     private val bridge: PlatformBridge,
 ) {
     private val layoutGlyph = GlyphLayout()
+    private val titleBadgeScrim = Color(0.03f, 0.05f, 0.11f, 0.62f)
     var selectedContractBiome: Biome = Biome.METRO_EXPRESSWAY
         private set
 
@@ -339,6 +340,8 @@ class PursuitUiOverlay(
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        // Subtle dark pill behind title badge so BEST / STARS read cleanly over neon horizon
+        GameUiPrimitives.drawRoundedRectFilled(shapes, cx - 196f, topAreaY + 114f, 392f, 90f, 18f, titleBadgeScrim)
         GameUiPrimitives.drawCard(shapes, layout.titleCard, GameUiPalette.BORDER_SUBTLE, GameUiPalette.SURFACE_CARD)
         GameUiPrimitives.drawButton(shapes, layout.titlePlayContractsBtn, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawButton(shapes, layout.titlePlayEndlessBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_PRIMARY)

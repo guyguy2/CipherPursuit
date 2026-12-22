@@ -33,8 +33,8 @@ class PursuitSprites : Disposable {
     val civCompactTan: Texture = loadTex("sprites/civ_compact_tan.png", nearest = false)
     val civCruiserWhite: Texture = loadTex("sprites/civ_cruiser_white.png", nearest = false)
 
-    val propRoadMine: Texture = loadTex("sprites/prop_road_mine.png", nearest = true)
-    val propBarrel: Texture = loadTex("sprites/prop_barrel.png", nearest = true)
+    val propRoadMine: Texture = loadTex("sprites/prop_road_mine.png", nearest = false)
+    val propBarrel: Texture = loadTex("sprites/prop_barrel.png", nearest = false)
 
     private val allTextures = listOf(
         bgTitleHighway, happyPuppyLogo,
