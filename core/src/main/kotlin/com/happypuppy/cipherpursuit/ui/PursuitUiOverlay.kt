@@ -606,6 +606,7 @@ class PursuitUiOverlay(
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawCard(shapes, card, GameUiPalette.ACCENT_PRIMARY, GameUiPalette.SURFACE_CARD)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, cx - 168f, card.y + card.h - 299f, 336f, 30f, 15f, GameUiPalette.SURFACE_ELEVATED)
         GameUiPrimitives.drawButton(shapes, layout.aboutPrivacyBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE)
         GameUiPrimitives.drawButton(shapes, layout.aboutRateBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawButton(shapes, layout.aboutCloseBtn, GameUiPalette.ACCENT_PRIMARY)
@@ -630,12 +631,12 @@ class PursuitUiOverlay(
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layoutGlyph,
-            "Offline-first - No data collected",
-            cx, card.y + card.h - 284f, fontScaleBase * 0.62f, GameUiPalette.ACCENT_SUCCESS,
+            "Offline - Ad-free - No data collected",
+            cx, card.y + card.h - 284f, fontScaleBase * 0.60f, GameUiPalette.ACCENT_SUCCESS,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layoutGlyph,
-            "HappyPuppyApps",
+            "Happy Puppy Apps",
             cx, layout.aboutRateBtn.y - 32f, fontScaleBase * 0.64f, GameUiPalette.TEXT_SECONDARY,
         )
 
