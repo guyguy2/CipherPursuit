@@ -223,8 +223,8 @@ class TypographyAndLayoutFitTest {
                     assertFitsBox("titleContracts", "CONTRACTS", PursuitTypography.BUTTON_PRIMARY, l.titlePlayContractsBtn)
                     assertFitsBox("titleEndless", "ENDLESS PURSUIT", PursuitTypography.BUTTON_PRIMARY, l.titlePlayEndlessBtn)
                     assertFitsBox("titleGarage", "GARAGE & LOADOUT", PursuitTypography.BUTTON_PRIMARY, l.titleGarageBtn)
-                    assertFitsBox("titleScores", "SCORES", PursuitTypography.BUTTON_SECONDARY_HALF, l.titleHighScoresBtn)
-                    assertFitsBox("titleSettings", "SETTINGS", PursuitTypography.BUTTON_SECONDARY_HALF, l.titleSettingsBtn)
+                    assertFitsBox("titleScores", "SCORES", PursuitTypography.BUTTON_SECONDARY_HALF, l.titleHighScoresBtn, 36f)
+                    assertFitsBox("titleSettings", "SETTINGS", PursuitTypography.BUTTON_SECONDARY_HALF, l.titleSettingsBtn, 36f)
                     listOf(
                         "titlePlayContractsBtn" to l.titlePlayContractsBtn,
                         "titlePlayEndlessBtn" to l.titlePlayEndlessBtn,
@@ -236,25 +236,26 @@ class TypographyAndLayoutFitTest {
                     // 2. Settings screen
                     assertFitsBox("settingsTitle", "SETTINGS", PursuitTypography.SETTINGS_TITLE, l.listCard, 24f)
                     val settingsHalfChecks = listOf(
-                        Triple("sound", "SFX: OFF", l.settingsSoundRow),
-                        Triple("music", "MUSIC: OFF", l.settingsMusicRow),
-                        Triple("haptics", "HAPTIC: OFF", l.settingsHapticsRow),
-                        Triple("motion", "RED.MOT: OFF", l.settingsMotionRow),
-                        Triple("autoFire", "AUTO-FIRE: OFF", l.settingsAutoFireRow),
-                        Triple("leftHud", "LEFT HUD: OFF", l.settingsLeftHandRow),
+                        Triple("sound", "SFX", l.settingsSoundRow),
+                        Triple("music", "MUSIC", l.settingsMusicRow),
+                        Triple("haptics", "HAPTIC", l.settingsHapticsRow),
+                        Triple("motion", "RED.MOT", l.settingsMotionRow),
+                        Triple("autoFire", "AUTO-FIRE", l.settingsAutoFireRow),
+                        Triple("leftHud", "LEFT HUD", l.settingsLeftHandRow),
                     )
                     for ((name, text, rect) in settingsHalfChecks) {
-                        assertFitsBox("settings.$name", text, PursuitTypography.SETTINGS_ROW_HALF, rect, 12f)
+                        assertFitsBox("settings.$name", text, PursuitTypography.SETTINGS_ROW_HALF, rect, 46f)
                         assertContainsRect("$tag settings.$name", l.listCard, rect)
                     }
                     assertFitsBox("settings.sens", "STEER SENSITIVITY: 1.6x", PursuitTypography.SETTINGS_ROW_FULL, l.settingsSensRow)
                     for (diff in DifficultyMode.entries) {
                         assertFitsBox("settings.diff.${diff.name}", "DIFFICULTY: ${diff.label.uppercase()}", PursuitTypography.SETTINGS_ROW_FULL, l.settingsDiffRow)
                     }
-                    assertFitsBox("settings.about", "ABOUT & PRIVACY", PursuitTypography.SETTINGS_ABOUT, l.settingsAboutBtn)
+                    assertFitsBox("settings.about", "ABOUT & PRIVACY", PursuitTypography.SETTINGS_ABOUT, l.settingsAboutBtn, 36f)
                     assertFitsBox("settings.done", "DONE", PursuitTypography.BUTTON_PRIMARY, l.listBackBtn)
 
                     val settingsRows = listOf(
+                        "closeX" to l.settingsModalCloseX,
                         "sound" to l.settingsSoundRow,
                         "music" to l.settingsMusicRow,
                         "haptics" to l.settingsHapticsRow,
@@ -348,12 +349,12 @@ class TypographyAndLayoutFitTest {
                     val cardRef = l.contractCardRects[0]
                     for (spec in ContractCatalog.contracts) {
                         val titleW = metrics.textWidth("${spec.code}  ${spec.title}", PursuitTypography.CARD_ITEM_TITLE)
-                        val starW = metrics.textWidth("3/3 *", PursuitTypography.CARD_ITEM_TITLE)
+                        val starClusterW = 68f
                         assertTrue(
-                            "$tag contract ${spec.code} title ($titleW) + stars ($starW) exceed card width (${cardRef.w})",
-                            titleW + starW + 40f <= cardRef.w,
+                            "$tag contract ${spec.code} title ($titleW) + stars ($starClusterW) exceed card width (${cardRef.w})",
+                            titleW + starClusterW + 32f <= cardRef.w,
                         )
-                        val sub = "2* Target: ${spec.scoreTargetFor2Stars}" + (if (spec.bossKind != null) " | BOSS" else "")
+                        val sub = "2-Star Target: ${spec.scoreTargetFor2Stars}" + (if (spec.bossKind != null) " | BOSS" else "")
                         assertFitsBox("contractSub.${spec.code}", sub, PursuitTypography.CARD_ITEM_SUB, cardRef, 28f)
                     }
 
@@ -423,7 +424,9 @@ class TypographyAndLayoutFitTest {
                         "resultMenuBtn" to l.resultMenuBtn,
                     ).forEach { (n, r) -> assertContainsRect("$tag $n", l.modalCard, r) }
                     assertFitsBox("pauseTitle", "MISSION PAUSED", PursuitTypography.MODAL_TITLE, l.modalCard, 24f)
-                    assertFitsBox("pauseRestart", "RESTART SECTOR", PursuitTypography.BUTTON_PRIMARY, l.pauseRestartBtn)
+                    assertFitsBox("pauseRestart", "RESTART SECTOR", PursuitTypography.BUTTON_PRIMARY, l.pauseRestartBtn, 36f)
+                    assertFitsBox("pauseSettings", "SETTINGS", PursuitTypography.BUTTON_PRIMARY, l.pauseSettingsBtn, 36f)
+                    assertFitsBox("pauseMenu", "MAIN MENU", PursuitTypography.BUTTON_PRIMARY, l.pauseMenuBtn, 36f)
                     assertFitsBox("resultTitle", "INTERCEPTOR DOWN", PursuitTypography.MODAL_TITLE, l.modalCard, 24f)
                     assertFitsBox("resultScore", "SCORE: 999999", PursuitTypography.RESULT_SCORE, l.modalCard, 24f)
                     assertFitsBox("resultStars", "STARS EARNED: 3 / 3", PursuitTypography.RESULT_BADGE, l.modalCard, 24f)
@@ -463,6 +466,10 @@ class TypographyAndLayoutFitTest {
                         metrics.multilineHeight(2, PursuitTypography.HUD_GADGET_B) <= l.gadgetBBtn.h - 12f,
                     )
                     assertFitsBox("hudFire", "FIRE", PursuitTypography.HUD_FIRE, l.fireBtn, 8f)
+                    assertTrue(
+                        "$tag hudFire icon + text vertical fit",
+                        metrics.capInkHeight(PursuitTypography.HUD_FIRE) + 28f <= l.fireBtn.h - 10f,
+                    )
                     assertFitsBox("hudSteerCaption", "DRAG STEER / THROTTLE", PursuitTypography.HUD_STEER_CAPTION, l.steerDeck, 36f)
                     assertTrue(
                         "$tag HUD long banner fits viewport width",

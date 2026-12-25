@@ -84,9 +84,11 @@ class UiLayoutAndTouchTargetTest {
                 "settingsSensRow" to layout.settingsSensRow,
                 "settingsDiffRow" to layout.settingsDiffRow,
                 "settingsAboutBtn" to layout.settingsAboutBtn,
+                "settingsModalCloseX" to layout.settingsModalCloseX,
                 "aboutPrivacyBtn" to layout.aboutPrivacyBtn,
                 "aboutRateBtn" to layout.aboutRateBtn,
                 "aboutCloseBtn" to layout.aboutCloseBtn,
+                "aboutModalCloseX" to layout.aboutModalCloseX,
                 "highScoreResetBtn" to layout.highScoreResetBtn,
                 "listBackBtn" to layout.listBackBtn,
             )

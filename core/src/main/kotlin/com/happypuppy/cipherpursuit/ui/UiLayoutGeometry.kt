@@ -203,9 +203,11 @@ data class PursuitLayoutSnapshot(
     val settingsDiffRow: RectBounds,
     val settingsMotionRow: RectBounds,
     val settingsAboutBtn: RectBounds,
+    val settingsModalCloseX: RectBounds,
     val aboutPrivacyBtn: RectBounds,
     val aboutRateBtn: RectBounds,
     val aboutCloseBtn: RectBounds,
+    val aboutModalCloseX: RectBounds,
     val highScoreResetBtn: RectBounds,
     val titleBadgeScrim: RectBounds,
     val titleHeroY: Float,
@@ -404,7 +406,7 @@ object UiLayoutCalculator {
         // Settings rows (2-column compact Option A cards so all controls fit cleanly on 960u & 1200u)
         val rowH = minTouch
         val rowGap = max(10f, minGap)
-        val sStartY = listCardY + listCardH - 72f
+        val sStartY = listCardY + listCardH - 90f
         val sHalfW = (btnW - minGap) * 0.5f
         fun sRowFull(rowIdx: Int): RectBounds =
             RectBounds(cardX + innerPad, sStartY - (rowIdx + 1) * rowH - rowIdx * rowGap, btnW, rowH)
@@ -422,6 +424,14 @@ object UiLayoutCalculator {
         val settingsSensRow = sRowFull(3)
         val settingsDiffRow = sRowFull(4)
         val settingsAboutBtn = RectBounds(cardX + innerPad, listBackBtn.y + listBackBtn.h + rowGap, btnW, rowH)
+        val modalCloseXSize = minTouch
+        val settingsModalCloseX = RectBounds(
+            listCard.x + listCard.w - 8f - modalCloseXSize,
+            listCard.y + listCard.h - 8f - modalCloseXSize,
+            modalCloseXSize,
+            modalCloseXSize,
+        )
+        val aboutModalCloseX = settingsModalCloseX
 
         // About modal layout (optically balanced stack with zero overlap across 660u..880u card heights)
         val aboutLogoH = 88f
@@ -488,9 +498,11 @@ object UiLayoutCalculator {
             settingsDiffRow = settingsDiffRow,
             settingsMotionRow = settingsMotionRow,
             settingsAboutBtn = settingsAboutBtn,
+            settingsModalCloseX = settingsModalCloseX,
             aboutPrivacyBtn = aboutPrivacyBtn,
             aboutRateBtn = aboutRateBtn,
             aboutCloseBtn = aboutCloseBtn,
+            aboutModalCloseX = aboutModalCloseX,
             highScoreResetBtn = highScoreResetBtn,
             titleBadgeScrim = titleBadgeScrim,
             titleHeroY = titleHeroY,
