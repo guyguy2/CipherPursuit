@@ -4,7 +4,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Target reticle ring with 4 ticks (evenOdd cutout ring) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M54,32 a22,22 0 1 0 0.01,0 Z M54,28 V34 M54,74 V80 M28,54 H34 M74,54 H80" />
+    <!-- Angled sleek sports car silhouette with windshield cutout (evenOdd) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M45,28h3v7h12v-7h3v7 L67,46 L67,69 L63,73 L45,73 L41,69 L41,46 L45,35 Z" />
+        android:fillType="evenOdd"
+        android:pathData="M37,61 L42,49 L56,43 L71,46 L68,57 L53,64 Z M47,50 L56,46.5 L61,48 L52,52.5 Z" />
 </vector>
