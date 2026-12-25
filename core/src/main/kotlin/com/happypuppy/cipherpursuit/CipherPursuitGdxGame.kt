@@ -33,6 +33,7 @@ import com.happypuppy.cipherpursuit.sim.SimEvent
 import com.happypuppy.cipherpursuit.ui.ConfirmKind
 import com.happypuppy.cipherpursuit.ui.GameUiPalette
 import com.happypuppy.cipherpursuit.ui.PursuitLayoutSnapshot
+import com.happypuppy.cipherpursuit.ui.PursuitTypography
 import com.happypuppy.cipherpursuit.ui.PursuitUiOverlay
 import com.happypuppy.cipherpursuit.ui.PursuitUiTokens
 import com.happypuppy.cipherpursuit.ui.RouteNavigator
@@ -92,7 +93,7 @@ class CipherPursuitGdxGame(
                 setUseIntegerPositions(false)
                 setFixedWidthGlyphs("0123456789")
             }
-            fontScaleBase = 0.68f
+            fontScaleBase = PursuitTypography.FONT_SCALE_BASE
         } else {
             font = BitmapFont().apply {
                 setFixedWidthGlyphs("0123456789")
