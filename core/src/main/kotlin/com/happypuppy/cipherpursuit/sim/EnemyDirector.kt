@@ -70,7 +70,21 @@ class EnemyDirector {
     val hazards = Array(MAX_HAZARDS) { HazardEntity() }
 
     private var nextEnemyId = 1
+    var viewportWorldHeight: Float = 960f
     var enemySpawnTimer: Float = 1.4f
+
+    private val topEdgeY: Float
+        get() = viewportWorldHeight.coerceAtLeast(960f)
+    val rockfallSpawnY: Float
+        get() = topEdgeY + 40f
+    val enemySpawnTopY: Float
+        get() = topEdgeY + 140f
+    val aerialAndCivilianSpawnTopY: Float
+        get() = topEdgeY + 160f
+    val bossSpawnTopY: Float
+        get() = topEdgeY + 160f
+    private val despawnTopY: Float
+        get() = topEdgeY + 340f
     var civilianSpawnTimer: Float = 1.8f
     var rockfallTimer: Float = 4.5f
     var bossSpawned: Boolean = false
@@ -226,7 +240,7 @@ class EnemyDirector {
             if (rockfallTimer <= 0f) {
                 rockfallTimer = (3.4f - threatLevel * 0.14f).coerceAtLeast(1.8f)
                 val rx = road.centerOffsetX + rng.nextRange(-road.halfWidth * 0.65f, road.halfWidth * 0.65f)
-                spawnHazard(HazardKind.ROCKFALL_ZONE, rx, 980f, 34f, 1.0f)
+                spawnHazard(HazardKind.ROCKFALL_ZONE, rx, rockfallSpawnY, 34f, 1.0f)
             }
         }
 
@@ -239,11 +253,11 @@ class EnemyDirector {
             val laneCenter = road.centerOffsetX
             val laneSpread = (road.halfWidth - 36f).coerceAtLeast(40f)
             val spawnX = (laneCenter + rng.nextRange(-laneSpread, laneSpread)).coerceIn(-235f, 235f)
-            val spawnY = if (rng.nextFloat() < 0.25f) -100f else 1120f
+            val spawnY = if (rng.nextFloat() < 0.25f) -100f else enemySpawnTopY
 
             val kind = pickEnemyKind(road, contract, threatLevel, rng)
             if (kind == EnemyKind.GUNSHIP) {
-                spawnEnemy(kind, laneCenter + rng.nextRange(-70f, 70f), 1140f, difficulty)
+                spawnEnemy(kind, laneCenter + rng.nextRange(-70f, 70f), aerialAndCivilianSpawnTopY, difficulty)
             } else {
                 spawnEnemy(kind, spawnX, spawnY, difficulty)
             }
@@ -262,7 +276,7 @@ class EnemyDirector {
             } else {
                 CivilianKind.COMPACT_TAN
             }
-            spawnCivilian(civKind, cx, 1140f, rng.nextRange(320f, 390f))
+            spawnCivilian(civKind, cx, aerialAndCivilianSpawnTopY, rng.nextRange(320f, 390f))
         }
     }
 
@@ -362,7 +376,7 @@ class EnemyDirector {
                 EnemyKind.BOSS_TYPHOON -> stepBossTyphoon(e, player, road, spdScale, dt)
             }
 
-            if (!e.kind.isBoss && (e.screenY < -220f || e.screenY > 1380f)) {
+            if (!e.kind.isBoss && (e.screenY < -220f || e.screenY > despawnTopY)) {
                 e.active = false
             }
 
@@ -393,7 +407,7 @@ class EnemyDirector {
                 c.localX += (targetX - c.localX) * 0.25f * dt
             }
             c.screenY += (c.forwardSpeed - player.forwardSpeed) * dt
-            if (c.screenY < -180f || c.screenY > 1400f) c.active = false
+            if (c.screenY < -180f || c.screenY > despawnTopY + 20f) c.active = false
         }
 
         // Step projectiles
@@ -419,7 +433,7 @@ class EnemyDirector {
             }
             p.localX += p.vx * dt
             p.screenY += p.vy * dt
-            if (p.screenY < -160f || p.screenY > 1360f || abs(p.localX) > 340f) {
+            if (p.screenY < -160f || p.screenY > despawnTopY - 20f || abs(p.localX) > 340f) {
                 p.active = false
             }
         }
@@ -428,9 +442,9 @@ class EnemyDirector {
         for (h in hazards) {
             if (!h.active) continue
             h.timer += dt
-            if (h.kind != HazardKind.EMP_RING) {
+            if (h.kind != HazardKind.EMP_RING && h.kind != HazardKind.BOMB_RETICLE) {
                 h.screenY -= player.forwardSpeed * 0.85f * dt
-            } else {
+            } else if (h.kind == HazardKind.EMP_RING) {
                 h.localX = player.localX
                 h.screenY = player.screenY
                 h.radius = 40f + (h.timer / h.maxTimer) * 140f
@@ -496,7 +510,7 @@ class EnemyDirector {
 
     private fun stepMineDropper(e: EnemyEntity, player: PlayerVehicleState, road: RoadSample, spdScale: Float, dt: Float) {
         val desiredY = (player.screenY + 230f).coerceIn(460f, 760f)
-        e.screenY += ((desiredY - e.screenY) * 2.0f).coerceIn(-200f, 220f) * spdScale
+        e.screenY += ((desiredY - e.screenY) * 2.0f).coerceIn(-200f, 220f) * spdScale * dt
         val targetX = road.centerOffsetX + sin(e.stateTimer * 1.4f) * (road.halfWidth * 0.48f)
         e.localX += (targetX - e.localX) * 2.1f * dt
         clampToRoad(e, road)
@@ -526,7 +540,7 @@ class EnemyDirector {
             spawnHazard(
                 kind = HazardKind.BOMB_RETICLE,
                 localX = player.localX,
-                screenY = (player.screenY + 130f).coerceAtMost(720f),
+                screenY = player.screenY.coerceIn(PlayerVehicleState.MIN_SCREEN_Y, PlayerVehicleState.MAX_SCREEN_Y),
                 radius = 28f, // 56 u diameter
                 maxTimer = 1.1f,
             )
@@ -625,7 +639,13 @@ class EnemyDirector {
                 else -> {
                     e.attackCooldown = 0.90f / spdScale
                     spawnProjectile(ProjectileKind.ENEMY_TORPEDO, e.localX, e.screenY - 84f, 0f, -450f * spdScale)
-                    spawnHazard(HazardKind.BOMB_RETICLE, player.localX, (player.screenY + 110f).coerceAtMost(700f), 28f, 1.05f)
+                    spawnHazard(
+                        HazardKind.BOMB_RETICLE,
+                        player.localX,
+                        player.screenY.coerceIn(PlayerVehicleState.MIN_SCREEN_Y, PlayerVehicleState.MAX_SCREEN_Y),
+                        28f,
+                        1.05f,
+                    )
                 }
             }
         }

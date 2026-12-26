@@ -328,6 +328,7 @@ object VehiclePhysics {
         slotAAmmo: IntArray, // [slotA, slotB]
         dt: Float,
         events: MutableList<SimEvent>,
+        viewportWorldHeight: Float = 960f,
     ): Boolean {
         var didDockNow = false
         when (rig.phase) {
@@ -397,7 +398,7 @@ object VehiclePhysics {
             WeaponsRigPhase.EXITING -> {
                 rig.timer += dt
                 rig.screenY += 540f * dt
-                if (rig.screenY > 1280f) {
+                if (rig.screenY > viewportWorldHeight.coerceAtLeast(960f) + 320f) {
                     rig.phase = WeaponsRigPhase.INACTIVE
                     rig.cooldownTimer = WeaponsRigState.REGULAR_SPAWN_INTERVAL
                 }

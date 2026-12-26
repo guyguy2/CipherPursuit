@@ -16,10 +16,9 @@ class AndroidLauncher : AndroidApplication() {
     private var cachedInsets: SafeInsetsPx = SafeInsetsPx()
 
     @Volatile
-    private var hasAppliedInsets: Boolean = false
-
-    @Volatile
     private var firstFrameRendered: Boolean = false
+
+    private var platformBridge: AndroidPlatformBridge? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -55,22 +54,8 @@ class AndroidLauncher : AndroidApplication() {
             useImmersiveMode = false
         }
 
-        val bridge = AndroidPlatformBridge(
-            activity = this,
-            safeInsetsProvider = {
-                if (hasAppliedInsets) cachedInsets else AndroidPlatformBridge.readWindowInsetsCompat(this)
-            },
-        )
-
-        initialize(
-            CipherPursuitGdxGame(
-                bridge = bridge,
-                onFirstFrameRendered = { firstFrameRendered = true },
-            ),
-            config,
-        )
-
         val decorView = window.decorView
+        cachedInsets = AndroidPlatformBridge.readWindowInsetsCompat(this)
         decorView.setOnApplyWindowInsetsListener { view, windowInsets ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val i = windowInsets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -84,10 +69,29 @@ class AndroidLauncher : AndroidApplication() {
                     right = windowInsets.systemWindowInsetRight.toFloat(),
                 )
             }
-            hasAppliedInsets = true
             view.onApplyWindowInsets(windowInsets)
         }
+
+        val bridge = AndroidPlatformBridge(
+            activity = this,
+            safeInsetsProvider = { cachedInsets },
+        )
+        platformBridge = bridge
+
+        initialize(
+            CipherPursuitGdxGame(
+                bridge = bridge,
+                onFirstFrameRendered = { firstFrameRendered = true },
+            ),
+            config,
+        )
+
         decorView.requestApplyInsets()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        platformBridge?.refreshSystemState()
     }
 
     companion object {

@@ -201,4 +201,22 @@ class RoadTrackAndForksTest {
         val biomes = ContractCatalog.contracts.map { it.biome }.toSet()
         assertEquals(4, biomes.size)
     }
+
+    @Test
+    fun `isIceAhead preserves determinism without mutating caller sampleAt output`() {
+        val track = RoadTrack()
+        track.configureContract(ContractCatalog.byId(7))
+        val callerSample = RoadSample()
+        track.sampleAt(300f, callerSample)
+        val origCenter = callerSample.centerOffsetX
+        val origIce = callerSample.isIceZone
+
+        val iceAhead = track.isIceAhead(300f)
+        assertTrue("Expected ice ahead at d=300+420=720 in Alpine contract 7", iceAhead)
+        assertEquals(origCenter, callerSample.centerOffsetX, 0.0001f)
+        assertEquals(origIce, callerSample.isIceZone)
+
+        // Repeated calls are deterministic
+        assertEquals(iceAhead, track.isIceAhead(300f))
+    }
 }

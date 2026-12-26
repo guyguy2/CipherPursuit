@@ -164,6 +164,10 @@ object ContractCatalog {
         ),
     )
 
+    private val contractsByBiome: Map<Biome, List<ContractSpec>> = contracts.groupBy { it.biome }
+
+    fun forBiome(biome: Biome): List<ContractSpec> = contractsByBiome[biome].orEmpty()
+
     fun byId(id: Int): ContractSpec = contracts.firstOrNull { it.id == id } ?: contracts.first()
 
     fun computeEndlessThreatLevel(worldDist: Float): Int =

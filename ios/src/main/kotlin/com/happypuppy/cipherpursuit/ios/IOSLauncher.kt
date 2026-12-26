@@ -13,6 +13,9 @@ import org.robovm.objc.ObjCClass
 class IOSLauncher : IOSApplication.Delegate() {
     internal var iosApplication: IOSApplication? = null
         private set
+    private var platformBridge: IosPlatformBridge? = null
+    @Volatile
+    private var cachedSafeInsets: SafeInsetsPx = SafeInsetsPx()
 
     override fun createApplication(): IOSApplication {
         val config = IOSApplicationConfiguration().apply {
@@ -31,10 +34,18 @@ class IOSLauncher : IOSApplication.Delegate() {
             appVersionCode = versionCode,
             safeInsetsProvider = { readSafeAreaInsets() },
             windowBoundsProvider = { readWindowBoundsPoints() },
+            windowWidthProvider = { readWindowWidthPoints() },
+            windowHeightProvider = { readWindowHeightPoints() },
         )
+        platformBridge = bridge
         return IOSApplication(CipherPursuitGdxGame(bridge = bridge), config).also {
             iosApplication = it
         }
+    }
+
+    override fun didBecomeActive(application: UIApplication) {
+        super.didBecomeActive(application)
+        platformBridge?.refreshSystemState()
     }
 
     private fun readBundleVersion(): Pair<String, Int> = try {
@@ -49,12 +60,20 @@ class IOSLauncher : IOSApplication.Delegate() {
     private fun readSafeAreaInsets(): SafeInsetsPx = try {
         val insets = iosApplication?.uiWindow?.safeAreaInsets
         if (insets == null) {
-            SafeInsetsPx()
+            cachedSafeInsets
         } else {
-            SafeInsetsPx(insets.top.toFloat(), insets.bottom.toFloat(), insets.left.toFloat(), insets.right.toFloat())
+            val top = insets.top.toFloat()
+            val bottom = insets.bottom.toFloat()
+            val left = insets.left.toFloat()
+            val right = insets.right.toFloat()
+            val cur = cachedSafeInsets
+            if (cur.top != top || cur.bottom != bottom || cur.left != left || cur.right != right) {
+                cachedSafeInsets = SafeInsetsPx(top, bottom, left, right)
+            }
+            cachedSafeInsets
         }
     } catch (_: Throwable) {
-        SafeInsetsPx()
+        cachedSafeInsets
     }
 
     private fun readWindowBoundsPoints(): Pair<Int, Int>? = try {
@@ -64,6 +83,18 @@ class IOSLauncher : IOSApplication.Delegate() {
         if (w > 0 && h > 0) w to h else null
     } catch (_: Throwable) {
         null
+    }
+
+    private fun readWindowWidthPoints(): Int = try {
+        iosApplication?.uiWindow?.bounds?.size?.width?.toInt()?.takeIf { it > 0 } ?: 0
+    } catch (_: Throwable) {
+        0
+    }
+
+    private fun readWindowHeightPoints(): Int = try {
+        iosApplication?.uiWindow?.bounds?.size?.height?.toInt()?.takeIf { it > 0 } ?: 0
+    } catch (_: Throwable) {
+        0
     }
 
     companion object {

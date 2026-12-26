@@ -91,11 +91,11 @@ class RoadRenderer {
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
 
-        // Base terrain fill from bottom sample
+        // Base terrain fill from bottom sample (overscanned by 16u so camera shake never exposes viewport edges)
         track.sampleAt(worldDist, s0)
         setBiomePalette(s0.biome, s0.isWaterChannel)
         shapes.color = terrainColor
-        shapes.rect(0f, 0f, worldW, worldH)
+        shapes.rect(-16f, -16f, worldW + 32f, worldH + 32f)
 
         // Horizontal subtle parallax terrain texture bands (adds strong SNES sense of speed)
         val bandSize = 64f
@@ -106,7 +106,7 @@ class RoadRenderer {
             if (yBand < -bandSize || yBand > worldH + bandSize) continue
             if ((b + baseBand) % 2 == 0) {
                 shapes.color = terrainBandColor
-                shapes.rect(0f, yBand, worldW, bandSize * 0.52f)
+                shapes.rect(-16f, yBand, worldW + 32f, bandSize * 0.52f)
             }
             if (s0.isWaterChannel || s0.biome == Biome.COASTAL_CAUSEWAY) {
                 // Distant ocean whitecap shimmer streaks outside bridge/channel

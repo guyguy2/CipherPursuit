@@ -31,8 +31,11 @@ interface PlatformBridge {
 
     fun readSafeInsetsPx(): SafeInsetsPx
     fun readScreenSizePx(): Pair<Int, Int>
+    fun readScreenWidthPx(): Int = readScreenSizePx().first
+    fun readScreenHeightPx(): Int = readScreenSizePx().second
     fun readDensityScale(): Float // pixels per 1 dp
     fun isSystemReducedMotion(): Boolean
+    fun refreshSystemState() = Unit
     fun triggerHaptic(kind: HapticKind)
     fun openPrivacyPolicy()
     fun requestStoreReview()
@@ -51,6 +54,8 @@ class HeadlessPlatformBridge(
 ) : PlatformBridge {
     override fun readSafeInsetsPx(): SafeInsetsPx = safeInsets
     override fun readScreenSizePx(): Pair<Int, Int> = screenSize
+    override fun readScreenWidthPx(): Int = screenSize.first
+    override fun readScreenHeightPx(): Int = screenSize.second
     override fun readDensityScale(): Float = densityScale
     override fun isSystemReducedMotion(): Boolean = reducedMotion
     override fun triggerHaptic(kind: HapticKind) = Unit

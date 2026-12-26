@@ -76,6 +76,12 @@ class RoadTrack {
 
     private val endlessSegments = ArrayList<EndlessSegment>(16)
     private var rng = DeterministicRng()
+    private val probeSample = RoadSample()
+    private val forkSample = RoadSample()
+    private val fallbackEndlessSegment = EndlessSegment(
+        0f, 2000f, Biome.METRO_EXPRESSWAY, false, true,
+        Biome.CANYON_SWITCHBACKS, Biome.COASTAL_CAUSEWAY, false, true,
+    )
 
     // Contract fork coordinates
     var contractForkStartDist: Float = -1f
@@ -201,9 +207,8 @@ class RoadTrack {
             if (seg.hasForkAtEnd && seg.chosenBranch == ForkBranchChoice.NONE) {
                 val forkApex = seg.endDist - 120f
                 if (worldDist >= forkApex) {
-                    val sample = RoadSample()
-                    sampleAt(forkApex - 20f, sample)
-                    seg.chosenBranch = if (playerLocalX < sample.centerOffsetX) {
+                    sampleAt(forkApex - 20f, forkSample)
+                    seg.chosenBranch = if (playerLocalX < forkSample.centerOffsetX) {
                         ForkBranchChoice.LEFT
                     } else {
                         ForkBranchChoice.RIGHT
@@ -361,10 +366,7 @@ class RoadTrack {
             endlessSegments[segIdx]
         } else {
             segIdx = endlessSegments.lastIndex
-            if (endlessSegments.isNotEmpty()) endlessSegments.last() else EndlessSegment(
-                0f, 2000f, Biome.METRO_EXPRESSWAY, false, true,
-                Biome.CANYON_SWITCHBACKS, Biome.COASTAL_CAUSEWAY, false, true,
-            )
+            if (endlessSegments.isNotEmpty()) endlessSegments.last() else fallbackEndlessSegment
         }
         val prevSeg = if (segIdx > 0) endlessSegments[segIdx - 1] else null
         val segProgress = ((d - seg.startDist) / (seg.endDist - seg.startDist).coerceAtLeast(1f)).coerceIn(0f, 1f)
@@ -471,9 +473,8 @@ class RoadTrack {
     }
 
     fun isIceAhead(worldDist: Float): Boolean {
-        val probe = RoadSample()
-        sampleAt(worldDist + 420f, probe)
-        return probe.isIceZone
+        sampleAt(worldDist + 420f, probeSample)
+        return probeSample.isIceZone
     }
 
     private fun smoothStep(t: Float): Float {

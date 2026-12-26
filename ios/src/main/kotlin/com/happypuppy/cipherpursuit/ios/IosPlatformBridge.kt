@@ -20,7 +20,12 @@ class IosPlatformBridge(
     override val appVersionCode: Int,
     private val safeInsetsProvider: () -> SafeInsetsPx,
     private val windowBoundsProvider: () -> Pair<Int, Int>? = { null },
+    private val windowWidthProvider: (() -> Int)? = null,
+    private val windowHeightProvider: (() -> Int)? = null,
 ) : PlatformBridge {
+
+    @Volatile
+    private var cachedSystemReducedMotion: Boolean = querySystemReducedMotion()
 
     @Suppress("DEPRECATION")
     private val lightGen by lazy { UIImpactFeedbackGenerator(UIImpactFeedbackStyle.Light) }
@@ -45,9 +50,25 @@ class IosPlatformBridge(
         return w to h
     }
 
+    override fun readScreenWidthPx(): Int {
+        windowWidthProvider?.invoke()?.let { if (it > 0) return it }
+        return readScreenSizePx().first
+    }
+
+    override fun readScreenHeightPx(): Int {
+        windowHeightProvider?.invoke()?.let { if (it > 0) return it }
+        return readScreenSizePx().second
+    }
+
     override fun readDensityScale(): Float = 1f // Logical points mode matches readScreenSizePx
 
-    override fun isSystemReducedMotion(): Boolean = try {
+    override fun isSystemReducedMotion(): Boolean = cachedSystemReducedMotion
+
+    override fun refreshSystemState() {
+        cachedSystemReducedMotion = querySystemReducedMotion()
+    }
+
+    private fun querySystemReducedMotion(): Boolean = try {
         UIAccessibilityGlobals.isReduceMotionEnabled()
     } catch (_: Throwable) {
         false

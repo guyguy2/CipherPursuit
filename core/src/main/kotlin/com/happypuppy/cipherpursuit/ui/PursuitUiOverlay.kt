@@ -62,6 +62,28 @@ class PursuitUiOverlay(
 ) {
     private val layoutGlyph = GlyphLayout()
     private val titleBadgeScrim = Color(0.03f, 0.05f, 0.11f, 0.62f)
+    private val introColorScratch = Color()
+    private val garageSelectedBg = Color(0.11f, 0.22f, 0.32f, 1f)
+    private val togglePillOnBg = Color(0.10f, 0.22f, 0.28f, 1f)
+    private val steerDeckBg = Color(0.067f, 0.094f, 0.173f, 0.34f)
+    private val steerDeckBorder = Color(0.169f, 0.227f, 0.361f, 0.55f)
+    private val fireBtnBg = Color(0.18f, 0.08f, 0.14f, 0.88f)
+    private val steerCaptionColor = Color(0.58f, 0.64f, 0.72f, 0.55f)
+    private val gadgetReadyBg = Color(0.08f, 0.14f, 0.24f, 0.90f)
+    private val gadgetCooldownBg = Color(0.08f, 0.10f, 0.16f, 0.72f)
+
+    // Cached HUD formatted strings (dirty-checked on primitive keys to avoid per-frame allocations)
+    private var cachedScore: Int = Int.MIN_VALUE
+    private var cachedScoreText: String = "0"
+    private var cachedAmmoA: Int = Int.MIN_VALUE
+    private var cachedAmmoAText: String = "0"
+    private var cachedAmmoB: Int = Int.MIN_VALUE
+    private var cachedAmmoBText: String = "0"
+    private var cachedSubIsContract: Boolean = false
+    private var cachedSubCombo: Int = Int.MIN_VALUE
+    private var cachedSubMetric: Int = Int.MIN_VALUE
+    private var cachedSubText: String = "x1  |  THREAT 1"
+
     var selectedContractBiome: Biome = Biome.METRO_EXPRESSWAY
         private set
 
@@ -101,7 +123,7 @@ class PursuitUiOverlay(
                         return UiAction.SelectBiomeTab(Biome.entries[i])
                     }
                 }
-                val biomeContracts = ContractCatalog.contracts.filter { it.biome == selectedContractBiome }
+                val biomeContracts = ContractCatalog.forBiome(selectedContractBiome)
                 for (i in biomeContracts.indices) {
                     if (i < 3 && layout.contractCardRects[i].contains(wx, wy)) {
                         return UiAction.PlayContract(biomeContracts[i].id)
@@ -209,20 +231,23 @@ class PursuitUiOverlay(
             batch.draw(tex, cx - logoW * 0.5f, cy - logoH * 0.5f, logoW, logoH)
             batch.setColor(1f, 1f, 1f, 1f)
 
+            introColorScratch.set(GameUiPalette.TEXT_SECONDARY.r, GameUiPalette.TEXT_SECONDARY.g, GameUiPalette.TEXT_SECONDARY.b, ca)
             GameUiPrimitives.drawCenteredText(
                 batch, font, layoutGlyph, "HAPPY PUPPY APPS PRESENTS",
                 cx, cy - logoH * 0.5f - 30f, fontScaleBase * PursuitTypography.SPLASH_PRESENTER,
-                Color(GameUiPalette.TEXT_SECONDARY.r, GameUiPalette.TEXT_SECONDARY.g, GameUiPalette.TEXT_SECONDARY.b, ca),
+                introColorScratch,
             )
+            introColorScratch.set(GameUiPalette.ACCENT_PRIMARY.r, GameUiPalette.ACCENT_PRIMARY.g, GameUiPalette.ACCENT_PRIMARY.b, ca)
             GameUiPrimitives.drawCenteredText(
                 batch, font, layoutGlyph, "CIPHER PURSUIT",
                 cx, cy - logoH * 0.5f - 74f, fontScaleBase * PursuitTypography.SPLASH_TITLE,
-                Color(GameUiPalette.ACCENT_PRIMARY.r, GameUiPalette.ACCENT_PRIMARY.g, GameUiPalette.ACCENT_PRIMARY.b, ca),
+                introColorScratch,
             )
+            introColorScratch.set(GameUiPalette.TEXT_SECONDARY.r, GameUiPalette.TEXT_SECONDARY.g, GameUiPalette.TEXT_SECONDARY.b, ca * 0.85f)
             GameUiPrimitives.drawCenteredText(
                 batch, font, layoutGlyph, "TAP TO SKIP",
                 cx, worldH * 0.14f, fontScaleBase * PursuitTypography.SPLASH_HINT,
-                Color(GameUiPalette.TEXT_SECONDARY.r, GameUiPalette.TEXT_SECONDARY.g, GameUiPalette.TEXT_SECONDARY.b, ca * 0.85f),
+                introColorScratch,
             )
             batch.end()
 
@@ -343,7 +368,7 @@ class PursuitUiOverlay(
         renderCoverBackdrop(batch, layout.worldW, layout.worldH, 0.55f)
         val card = layout.listCard
         val cx = card.x + card.w * 0.5f
-        val biomeContracts = ContractCatalog.contracts.filter { it.biome == selectedContractBiome }
+        val biomeContracts = ContractCatalog.forBiome(selectedContractBiome)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -396,11 +421,10 @@ class PursuitUiOverlay(
             "CONTRACT MISSIONS (${settings.totalStars}/36)",
             cx, card.y + card.h - 38f, fontScaleBase * PursuitTypography.SCREEN_TITLE, GameUiPalette.TEXT_PRIMARY,
         )
-        val tabNames = arrayOf("METRO", "CANYON", "ALPINE", "COAST")
         for (i in 0 until 4) {
             val active = Biome.entries[i] == selectedContractBiome
             drawButtonLabel(
-                batch, font, layout.biomeTabRects[i], tabNames[i],
+                batch, font, layout.biomeTabRects[i], BIOME_TAB_NAMES[i],
                 if (active) GameUiPalette.DARK_INK else GameUiPalette.TEXT_PRIMARY,
                 PursuitTypography.CONTRACTS_TAB,
             )
@@ -444,7 +468,7 @@ class PursuitUiOverlay(
             GameUiPrimitives.drawButton(
                 shapes,
                 layout.garageChassisRects[i],
-                if (selected) Color(0.11f, 0.22f, 0.32f, 1f) else GameUiPalette.SURFACE_ELEVATED,
+                if (selected) garageSelectedBg else GameUiPalette.SURFACE_ELEVATED,
                 if (selected) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.BORDER_SUBTLE,
             )
         }
@@ -584,7 +608,7 @@ class PursuitUiOverlay(
 
         val onCol = GameUiPalette.ACCENT_PRIMARY
         val offCol = GameUiPalette.TEXT_SECONDARY
-        val pillBgOn = Color(0.10f, 0.22f, 0.28f, 1f)
+        val pillBgOn = togglePillOnBg
         val pillBgOff = GameUiPalette.SURFACE_ELEVATED
 
         val sfxCx = drawCenteredIconAndComputeTextCx(shapes, font, layout.settingsSoundRow, "SFX", PursuitTypography.SETTINGS_ROW_HALF, iconR = 8f, gap = 7f) { icx, icy ->
@@ -760,7 +784,7 @@ class PursuitUiOverlay(
 
         // Steering deck & Gadget Buttons (only when PLAYING)
         if (engine.phase == GamePhase.PLAYING) {
-            GameUiPrimitives.drawButton(shapes, layout.steerDeck, Color(0.067f, 0.094f, 0.173f, 0.34f), Color(0.169f, 0.227f, 0.361f, 0.55f), radius = 14f)
+            GameUiPrimitives.drawButton(shapes, layout.steerDeck, steerDeckBg, steerDeckBorder, radius = 14f)
             // Vertical throttle bar indicator on steerDeck edge
             val barX = if (settings.leftHandedHud) layout.steerDeck.x + layout.steerDeck.w - 14f else layout.steerDeck.x + 8f
             val barH = layout.steerDeck.h - 28f
@@ -774,13 +798,13 @@ class PursuitUiOverlay(
             drawGadgetButton(shapes, layout.gadgetABtn, engine.slotAAmmo, engine.slotACooldown, GameUiPalette.ACCENT_PRIMARY)
             drawGadgetButton(shapes, layout.gadgetBBtn, engine.slotBAmmo, engine.slotBCooldown, GameUiPalette.ACCENT_WARN)
             if (!settings.autoFire) {
-                GameUiPrimitives.drawButton(shapes, layout.fireBtn, Color(0.18f, 0.08f, 0.14f, 0.88f), GameUiPalette.ACCENT_DANGER, radius = 14f)
+                GameUiPrimitives.drawButton(shapes, layout.fireBtn, fireBtnBg, GameUiPalette.ACCENT_DANGER, radius = 14f)
                 UiIcons.drawReticleIcon(
                     shapes,
                     layout.fireBtn.x + layout.fireBtn.w * 0.5f,
                     layout.fireBtn.y + layout.fireBtn.h * 0.64f,
                     GameUiPalette.ACCENT_DANGER,
-                    Color(0.18f, 0.08f, 0.14f, 0.88f),
+                    fireBtnBg,
                     muted = false,
                     scale = 1.0f,
                 )
@@ -808,8 +832,12 @@ class PursuitUiOverlay(
         )
 
         val hudCenterX = layout.hudBar.x + layout.hudBar.w * 0.5f
+        if (engine.score != cachedScore) {
+            cachedScore = engine.score
+            cachedScoreText = engine.score.toString()
+        }
         GameUiPrimitives.drawCenteredText(
-            batch, font, layoutGlyph, "${engine.score}",
+            batch, font, layoutGlyph, cachedScoreText,
             hudCenterX, layout.hudBar.y + layout.hudBar.h * 0.68f,
             fontScaleBase * PursuitTypography.HUD_SCORE, GameUiPalette.TEXT_PRIMARY,
         )
@@ -821,28 +849,46 @@ class PursuitUiOverlay(
                 fontScaleBase * PursuitTypography.HUD_SUB, GameUiPalette.ACCENT_WARN,
             )
         } else {
-            val subText = if (engine.gameMode == GameMode.CONTRACT && engine.activeContract != null) {
-                val pct = ((engine.worldDist / engine.activeContract!!.targetDistance) * 100f).toInt().coerceIn(0, 100)
-                "x${engine.comboMultiplier}  |  $pct%"
+            val isContract = engine.gameMode == GameMode.CONTRACT && engine.activeContract != null
+            val metric = if (isContract) {
+                ((engine.worldDist / engine.activeContract!!.targetDistance) * 100f).toInt().coerceIn(0, 100)
             } else {
-                "x${engine.comboMultiplier}  |  THREAT ${engine.threatLevel}"
+                engine.threatLevel
+            }
+            if (isContract != cachedSubIsContract || engine.comboMultiplier != cachedSubCombo || metric != cachedSubMetric) {
+                cachedSubIsContract = isContract
+                cachedSubCombo = engine.comboMultiplier
+                cachedSubMetric = metric
+                cachedSubText = if (isContract) {
+                    "x${engine.comboMultiplier}  |  $metric%"
+                } else {
+                    "x${engine.comboMultiplier}  |  THREAT $metric"
+                }
             }
             GameUiPrimitives.drawCenteredText(
-                batch, font, layoutGlyph, subText, hudCenterX,
+                batch, font, layoutGlyph, cachedSubText, hudCenterX,
                 layout.hudBar.y + layout.hudBar.h * 0.25f, fontScaleBase * PursuitTypography.HUD_SUB,
                 if (engine.comboMultiplier > 1) GameUiPalette.ACCENT_WARN else GameUiPalette.TEXT_SECONDARY,
             )
         }
 
         if (engine.phase == GamePhase.PLAYING) {
+            if (engine.slotAAmmo != cachedAmmoA) {
+                cachedAmmoA = engine.slotAAmmo
+                cachedAmmoAText = engine.slotAAmmo.toString()
+            }
+            if (engine.slotBAmmo != cachedAmmoB) {
+                cachedAmmoB = engine.slotBAmmo
+                cachedAmmoBText = engine.slotBAmmo.toString()
+            }
             drawStackedButtonLabel(
                 batch, font, layout.gadgetABtn,
-                engine.slotAGadget.shortLabel, "${engine.slotAAmmo}",
+                engine.slotAGadget.shortLabel, cachedAmmoAText,
                 GameUiPalette.TEXT_PRIMARY, PursuitTypography.HUD_GADGET_A,
             )
             drawStackedButtonLabel(
                 batch, font, layout.gadgetBBtn,
-                engine.slotBGadget.shortLabel, "${engine.slotBAmmo}",
+                engine.slotBGadget.shortLabel, cachedAmmoBText,
                 GameUiPalette.TEXT_PRIMARY, PursuitTypography.HUD_GADGET_B,
             )
             if (!settings.autoFire) {
@@ -859,7 +905,7 @@ class PursuitUiOverlay(
                 layout.steerDeck.x + layout.steerDeck.w * 0.5f,
                 layout.steerDeck.y + 24f,
                 fontScaleBase * PursuitTypography.HUD_STEER_CAPTION,
-                Color(0.58f, 0.64f, 0.72f, 0.55f),
+                steerCaptionColor,
             )
 
             // Transient alerts
@@ -1078,7 +1124,7 @@ class PursuitUiOverlay(
         GameUiPrimitives.drawButton(
             shapes,
             rect,
-            if (enabled) Color(0.10f, 0.22f, 0.28f, 1f) else GameUiPalette.SURFACE_ELEVATED,
+            if (enabled) togglePillOnBg else GameUiPalette.SURFACE_ELEVATED,
             if (enabled) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.BORDER_SUBTLE,
         )
     }
@@ -1091,7 +1137,7 @@ class PursuitUiOverlay(
         accent: Color,
     ) {
         val ready = ammo > 0 && cooldown <= 0f
-        val bg = if (ready) Color(0.08f, 0.14f, 0.24f, 0.90f) else Color(0.08f, 0.10f, 0.16f, 0.72f)
+        val bg = if (ready) gadgetReadyBg else gadgetCooldownBg
         val border = if (ready) accent else GameUiPalette.BORDER_SUBTLE
         GameUiPrimitives.drawButton(shapes, rect, bg, border, radius = 14f)
     }
@@ -1129,4 +1175,8 @@ class PursuitUiOverlay(
     }
 
     private fun onOff(v: Boolean): String = if (v) "ON" else "OFF"
+
+    companion object {
+        private val BIOME_TAB_NAMES = arrayOf("METRO", "CANYON", "ALPINE", "COAST")
+    }
 }

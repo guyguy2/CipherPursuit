@@ -221,6 +221,91 @@ class UiLayoutAndTouchTargetTest {
         }
     }
 
+    @Test
+    fun `pause result and confirm modals contain all buttons with padding at density 3_5`() {
+        val layout = UiLayoutCalculator.compute(
+            worldW = 540f,
+            worldH = 1200f,
+            safe = SafeWorldMargins(top = 36f, bottom = 24f),
+            screenWpx = 1080,
+            screenHpx = 2400,
+            densityScale = 3.5f,
+            leftHandedHud = false,
+            autoFire = false,
+        )
+
+        val pauseButtons = listOf(
+            "pauseResumeBtn" to layout.pauseResumeBtn,
+            "pauseRestartBtn" to layout.pauseRestartBtn,
+            "pauseSettingsBtn" to layout.pauseSettingsBtn,
+            "pauseMenuBtn" to layout.pauseMenuBtn,
+        )
+        for ((name, rect) in pauseButtons) {
+            assertTrue(
+                "$name bottom (${rect.y}) must have >= 16u padding inside modalCard (${layout.modalCard.y})",
+                rect.y >= layout.modalCard.y + 16f,
+            )
+            assertTrue(
+                "$name top (${rect.y + rect.h}) must clear modal title header (${layout.modalCard.y + layout.modalCard.h - 68f})",
+                rect.y + rect.h <= layout.modalCard.y + layout.modalCard.h - 68f,
+            )
+        }
+
+        val resultButtons = listOf(
+            "resultPrimaryBtn" to layout.resultPrimaryBtn,
+            "resultMenuBtn" to layout.resultMenuBtn,
+        )
+        for ((name, rect) in resultButtons) {
+            assertTrue(
+                "$name bottom (${rect.y}) must have >= 16u padding inside modalCard (${layout.modalCard.y})",
+                rect.y >= layout.modalCard.y + 16f,
+            )
+            assertTrue(
+                "$name top (${rect.y + rect.h}) must clear result stats (${layout.modalCard.y + layout.modalCard.h - 210f})",
+                rect.y + rect.h <= layout.modalCard.y + layout.modalCard.h - 210f,
+            )
+        }
+
+        val confirmTitleBottom = layout.confirmCard.y + layout.confirmCard.h - 48f -
+            (PursuitTypography.ARCADE_FONT_CAP_HEIGHT * PursuitTypography.totalScale(PursuitTypography.CONFIRM_TITLE) * 0.5f)
+        assertTrue(
+            "confirmAcceptBtn bottom (${layout.confirmAcceptBtn.y}) must have >= 16u padding inside confirmCard (${layout.confirmCard.y})",
+            layout.confirmAcceptBtn.y >= layout.confirmCard.y + 16f,
+        )
+        assertTrue(
+            "confirmCancelBtn top (${layout.confirmCancelBtn.y + layout.confirmCancelBtn.h}) must clear confirm title bottom ($confirmTitleBottom) by >= 16u",
+            layout.confirmCancelBtn.y + layout.confirmCancelBtn.h <= confirmTitleBottom - 16f,
+        )
+    }
+
+    @Test
+    fun `listCard stays inside asymmetric safe area insets on 960u viewports`() {
+        val cases = listOf(
+            "3-button nav" to SafeWorldMargins(top = 36f, bottom = 72f),
+            "tall notch" to SafeWorldMargins(top = 83f, bottom = 0f),
+        )
+        for ((label, safe) in cases) {
+            val layout = UiLayoutCalculator.compute(
+                worldW = 720f,
+                worldH = 960f,
+                safe = safe,
+                screenWpx = 1668,
+                screenHpx = 2224,
+                densityScale = 2.0f,
+                leftHandedHud = false,
+                autoFire = true,
+            )
+            assertTrue(
+                "[$label] listCard bottom (${layout.listCard.y}) intrudes into safe.bottom (${safe.bottom})",
+                layout.listCard.y >= safe.bottom - 0.01f,
+            )
+            assertTrue(
+                "[$label] listCard top (${layout.listCard.y + layout.listCard.h}) intrudes into safe.top (${960f - safe.top})",
+                layout.listCard.y + layout.listCard.h <= 960f - safe.top + 0.01f,
+            )
+        }
+    }
+
     private fun contrastRatio(fgHex: Int, bgHex: Int): Double {
         val l1 = relativeLuminance(fgHex)
         val l2 = relativeLuminance(bgHex)

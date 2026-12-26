@@ -22,6 +22,7 @@ import com.happypuppy.cipherpursuit.render.PursuitWorldRenderer
 import com.happypuppy.cipherpursuit.render.RoadRenderer
 import com.happypuppy.cipherpursuit.sim.ChassisSpec
 import com.happypuppy.cipherpursuit.sim.DifficultyMode
+import com.happypuppy.cipherpursuit.sim.FixedTimestepDriver
 import com.happypuppy.cipherpursuit.sim.GadgetType
 import com.happypuppy.cipherpursuit.sim.GameMode
 import com.happypuppy.cipherpursuit.sim.GamePhase
@@ -77,6 +78,21 @@ class CipherPursuitGdxGame(
     private var isNewBest: Boolean = false
     private var firstFrameNotified: Boolean = false
     private var lastCatchBack: Boolean? = null
+    private var cachedSystemReducedMotion: Boolean = false
+
+    // Memoized layout inputs so steady frames skip recomputeLayout() allocations
+    private var layoutInitialized: Boolean = false
+    private var lastLayoutWorldW: Float = 0f
+    private var lastLayoutWorldH: Float = 0f
+    private var lastLayoutScreenW: Int = 0
+    private var lastLayoutScreenH: Int = 0
+    private var lastSafeTop: Float = 0f
+    private var lastSafeBottom: Float = 0f
+    private var lastSafeLeft: Float = 0f
+    private var lastSafeRight: Float = 0f
+    private var lastDensity: Float = 0f
+    private var lastLeftHanded: Boolean = false
+    private var lastAutoFire: Boolean = true
 
     override fun create() {
         camera = OrthographicCamera()
@@ -106,6 +122,7 @@ class CipherPursuitGdxGame(
         settings = saveCodec.load()
 
         engine = PursuitEngine().apply {
+            setViewportWorldHeight(viewport.worldHeight)
             configureLoadout(
                 chassis = ChassisSpec.fromId(settings.selectedChassisId),
                 slotA = settings.slotAGadget,
@@ -115,6 +132,8 @@ class CipherPursuitGdxGame(
                 savedHighScore = settings.highScore,
             )
         }
+
+        refreshSystemReducedMotion()
 
         sprites = PursuitSprites()
         roadRenderer = RoadRenderer()
@@ -224,7 +243,8 @@ class CipherPursuitGdxGame(
 
     override fun resize(width: Int, height: Int) {
         viewport.update(width, height, true)
-        recomputeLayout()
+        engine.setViewportWorldHeight(viewport.worldHeight)
+        recomputeLayoutIfNeeded(force = true)
     }
 
     override fun pause() {
@@ -232,12 +252,14 @@ class CipherPursuitGdxGame(
             engine.pauseIfPlaying()
             controls.reset()
         }
+        audio.clearTrauma()
         audio.stopLoop()
         audio.syncMusic(shouldPlay = false, bossActive = false)
     }
 
     override fun resume() {
-        recomputeLayout()
+        refreshSystemReducedMotion()
+        recomputeLayoutIfNeeded(force = true)
     }
 
     override fun render() {
@@ -263,8 +285,10 @@ class CipherPursuitGdxGame(
                 if (directDx != 0f) {
                     engine.addDirectSteerDelta(directDx)
                 }
-                engine.stepFrame(rawDt)
-                controls.decayPerFrame(rawDt)
+                val steps = engine.stepFrame(rawDt)
+                if (steps > 0) {
+                    controls.decayPerFrame(steps * FixedTimestepDriver.STEP_SECONDS)
+                }
 
                 frameEvents.clear()
                 engine.drainEvents(frameEvents)
@@ -275,6 +299,7 @@ class CipherPursuitGdxGame(
                 if ((engine.phase == GamePhase.LEVEL_COMPLETE || engine.phase == GamePhase.GAME_OVER) && !endRecorded) {
                     recordEndOfRun()
                     controls.reset()
+                    audio.clearTrauma()
                 }
             }
         }
@@ -294,19 +319,28 @@ class CipherPursuitGdxGame(
             lastCatchBack = catchBack
         }
 
-        recomputeLayout()
-
-        // Apply camera shake during active play
-        audio.stepShake(rawDt, shakeOffset)
-        camera.position.set(viewport.worldWidth * 0.5f + shakeOffset[0], viewport.worldHeight * 0.5f + shakeOffset[1], 0f)
-        camera.update()
-        batch.projectionMatrix = camera.combined
-        shapes.projectionMatrix = camera.combined
+        recomputeLayoutIfNeeded()
 
         Gdx.gl.glClearColor(GameUiPalette.BG_CANVAS.r, GameUiPalette.BG_CANVAS.g, GameUiPalette.BG_CANVAS.b, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
+        val baseCamX = viewport.worldWidth * 0.5f
+        val baseCamY = viewport.worldHeight * 0.5f
+        if (inActivePlay) {
+            audio.stepShake(rawDt, shakeOffset)
+        } else {
+            audio.clearTrauma()
+            shakeOffset[0] = 0f
+            shakeOffset[1] = 0f
+        }
+
         if (navigator.route == ScreenRoute.IN_GAME) {
+            // Apply camera shake strictly to world rendering
+            camera.position.set(baseCamX + shakeOffset[0], baseCamY + shakeOffset[1], 0f)
+            camera.update()
+            batch.projectionMatrix = camera.combined
+            shapes.projectionMatrix = camera.combined
+
             roadRenderer.render(
                 shapes = shapes,
                 track = engine.roadTrack,
@@ -322,8 +356,15 @@ class CipherPursuitGdxGame(
                 worldW = viewport.worldWidth,
                 worldH = viewport.worldHeight,
                 animClock = animClock,
+                reducedMotion = effReduced,
             )
         }
+
+        // Restore unshaken camera before UI overlay and subsequent viewport.unproject() touch hits
+        camera.position.set(baseCamX, baseCamY, 0f)
+        camera.update()
+        batch.projectionMatrix = camera.combined
+        shapes.projectionMatrix = camera.combined
 
         if (splash.isActive) {
             if (splash.isRevealingUnderlying) {
@@ -378,6 +419,7 @@ class CipherPursuitGdxGame(
             UiAction.PauseGame -> {
                 engine.pauseIfPlaying()
                 controls.reset()
+                audio.clearTrauma()
             }
             UiAction.ResumeGame -> engine.resumeIfPaused()
             UiAction.RequestRestart -> navigator.openConfirm(ConfirmKind.RESTART_RUN)
@@ -393,6 +435,7 @@ class CipherPursuitGdxGame(
                     ConfirmKind.ABORT_TO_MENU -> {
                         engine.returnToReady()
                         controls.reset()
+                        audio.clearTrauma()
                         navigator.openRoute(ScreenRoute.TITLE)
                     }
                     ConfirmKind.NONE -> Unit
@@ -532,31 +575,72 @@ class CipherPursuitGdxGame(
         }
     }
 
-    private fun effectiveReducedMotion(): Boolean =
-        settings.reducedMotion || bridge.isSystemReducedMotion()
+    private fun refreshSystemReducedMotion() {
+        bridge.refreshSystemState()
+        cachedSystemReducedMotion = bridge.isSystemReducedMotion()
+    }
 
-    private fun recomputeLayout() {
-        val (screenWpx, screenHpx) = bridge.readScreenSizePx()
+    private fun effectiveReducedMotion(): Boolean =
+        settings.reducedMotion || cachedSystemReducedMotion
+
+    private fun recomputeLayoutIfNeeded(force: Boolean = false) {
+        val worldW = viewport.worldWidth
+        val worldH = viewport.worldHeight
+        val screenWpx = bridge.readScreenWidthPx()
+        val screenHpx = bridge.readScreenHeightPx()
         val px = bridge.readSafeInsetsPx()
+        val density = bridge.readDensityScale()
+        val leftHanded = settings.leftHandedHud
+        val autoFire = settings.autoFire
+        if (!force && layoutInitialized &&
+            worldW == lastLayoutWorldW &&
+            worldH == lastLayoutWorldH &&
+            screenWpx == lastLayoutScreenW &&
+            screenHpx == lastLayoutScreenH &&
+            px.top == lastSafeTop &&
+            px.bottom == lastSafeBottom &&
+            px.left == lastSafeLeft &&
+            px.right == lastSafeRight &&
+            density == lastDensity &&
+            leftHanded == lastLeftHanded &&
+            autoFire == lastAutoFire
+        ) {
+            return
+        }
+        layoutInitialized = true
+        lastLayoutWorldW = worldW
+        lastLayoutWorldH = worldH
+        lastLayoutScreenW = screenWpx
+        lastLayoutScreenH = screenHpx
+        lastSafeTop = px.top
+        lastSafeBottom = px.bottom
+        lastSafeLeft = px.left
+        lastSafeRight = px.right
+        lastDensity = density
+        lastLeftHanded = leftHanded
+        lastAutoFire = autoFire
+
         val safeWpx = screenWpx.coerceAtLeast(1).toFloat()
         val safeHpx = screenHpx.coerceAtLeast(1).toFloat()
         val safe = SafeWorldMargins(
-            top = (px.top / safeHpx) * viewport.worldHeight,
-            bottom = (px.bottom / safeHpx) * viewport.worldHeight,
-            left = (px.left / safeWpx) * viewport.worldWidth,
-            right = (px.right / safeWpx) * viewport.worldWidth,
+            top = (px.top / safeHpx) * worldH,
+            bottom = (px.bottom / safeHpx) * worldH,
+            left = (px.left / safeWpx) * worldW,
+            right = (px.right / safeWpx) * worldW,
         )
         currentLayout = UiLayoutCalculator.compute(
-            worldW = viewport.worldWidth,
-            worldH = viewport.worldHeight,
+            worldW = worldW,
+            worldH = worldH,
             safe = safe,
             screenWpx = screenWpx,
             screenHpx = screenHpx,
-            densityScale = bridge.readDensityScale(),
-            leftHandedHud = settings.leftHandedHud,
-            autoFire = settings.autoFire,
+            densityScale = density,
+            leftHandedHud = leftHanded,
+            autoFire = autoFire,
         )
     }
+
+    private fun recomputeLayout() = recomputeLayoutIfNeeded(force = true)
 
     override fun dispose() {
         batch.dispose()

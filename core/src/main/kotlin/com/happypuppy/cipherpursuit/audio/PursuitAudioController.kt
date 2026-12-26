@@ -230,6 +230,10 @@ class PursuitAudioController(
         trauma = (trauma + amount).coerceIn(0f, 1f)
     }
 
+    fun clearTrauma() {
+        trauma = 0f
+    }
+
     fun stepShake(dt: Float, outOffset: FloatArray) {
         if (reducedMotion || trauma <= 0f) {
             trauma = 0f

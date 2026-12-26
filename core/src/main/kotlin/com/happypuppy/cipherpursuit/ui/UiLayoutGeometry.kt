@@ -360,8 +360,11 @@ object UiLayoutCalculator {
         val confirmAcceptBtn = RectBounds(cardX + innerPad, confirmY + 24f, btnW, btnH)
 
         // Full list card (Contracts, Garage, High Scores, Settings, About)
-        val listCardH = (worldH - safe.top - safe.bottom - 24f).coerceIn(660f, 880f)
-        val listCardY = (worldH - listCardH) * 0.5f
+        val safeBottom = safe.bottom + 12f
+        val safeTop = worldH - safe.top - 12f
+        val availH = (safeTop - safeBottom).coerceAtLeast(1f)
+        val listCardH = availH.coerceIn(minOf(660f, availH), 880f)
+        val listCardY = safeBottom + (availH - listCardH) * 0.5f
         val listCard = RectBounds(cardX, listCardY, cardW, listCardH)
         val listBackBtn = RectBounds(cardX + innerPad, listCardY + 18f, btnW, btnH)
 

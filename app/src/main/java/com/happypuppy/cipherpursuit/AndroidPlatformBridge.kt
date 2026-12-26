@@ -22,6 +22,9 @@ class AndroidPlatformBridge(
 
     private val appContext: Context = activity.applicationContext
 
+    @Volatile
+    private var cachedSystemReducedMotion: Boolean = querySystemReducedMotion()
+
     private val vibrator: Vibrator? = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val manager = appContext.getSystemService(VibratorManager::class.java)
@@ -46,10 +49,22 @@ class AndroidPlatformBridge(
         return dm.widthPixels.coerceAtLeast(1) to dm.heightPixels.coerceAtLeast(1)
     }
 
+    override fun readScreenWidthPx(): Int =
+        appContext.resources.displayMetrics.widthPixels.coerceAtLeast(1)
+
+    override fun readScreenHeightPx(): Int =
+        appContext.resources.displayMetrics.heightPixels.coerceAtLeast(1)
+
     override fun readDensityScale(): Float =
         appContext.resources.displayMetrics.density.coerceAtLeast(1f)
 
-    override fun isSystemReducedMotion(): Boolean {
+    override fun isSystemReducedMotion(): Boolean = cachedSystemReducedMotion
+
+    override fun refreshSystemState() {
+        cachedSystemReducedMotion = querySystemReducedMotion()
+    }
+
+    private fun querySystemReducedMotion(): Boolean {
         val scale = try {
             Settings.Global.getFloat(
                 appContext.contentResolver,

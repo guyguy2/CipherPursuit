@@ -24,6 +24,37 @@ class R8AndEdgeToEdgeGuardTest {
             "Manifest must specify portrait screenOrientation",
             manifestXml.contains("android:screenOrientation=\"portrait\""),
         )
+        assertTrue(
+            "Manifest must declare android:appCategory=\"game\" for Android 16 large-screen orientation exemption",
+            manifestXml.contains("android:appCategory=\"game\""),
+        )
+        val configMatch = Regex("""android:configChanges="([^"]+)"""").find(manifestXml)
+        assertTrue("Manifest must declare android:configChanges", configMatch != null)
+        val flags = configMatch!!.groupValues[1].split("|").map { it.trim() }.toSet()
+        assertTrue("configChanges must include smallestScreenSize", "smallestScreenSize" in flags)
+        assertTrue("configChanges must include uiMode", "uiMode" in flags)
+        assertTrue("configChanges must include density", "density" in flags)
+    }
+
+    @Test
+    fun androidLauncherRegistersInsetsBeforeInitializeWithoutGlThreadViewAccess() {
+        val launcherSrc = File(
+            resolveAppDir(),
+            "src/main/java/com/happypuppy/cipherpursuit/AndroidLauncher.kt",
+        ).readText()
+        val listenerIdx = launcherSrc.indexOf("setOnApplyWindowInsetsListener")
+        val initIdx = launcherSrc.indexOf("initialize(")
+        assertTrue("AndroidLauncher must register setOnApplyWindowInsetsListener", listenerIdx >= 0)
+        assertTrue("AndroidLauncher must call initialize(", initIdx >= 0)
+        assertTrue(
+            "setOnApplyWindowInsetsListener must be attached before initialize(...) to avoid GL-thread View reads",
+            listenerIdx < initIdx,
+        )
+        val providerLine = launcherSrc.substringAfter("safeInsetsProvider").substringBefore(")")
+        assertFalse(
+            "safeInsetsProvider must read cachedInsets only, never call readWindowInsetsCompat on GL thread",
+            providerLine.contains("readWindowInsetsCompat"),
+        )
     }
 
     @Test

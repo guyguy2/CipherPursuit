@@ -65,6 +65,7 @@ class PursuitWorldRenderer(
         worldW: Float,
         worldH: Float,
         animClock: Float,
+        reducedMotion: Boolean = false,
     ) {
         val playCenterX = worldW * 0.5f
         val hydrofoil = engine.player.mode == VehicleMode.HYDROFOIL
@@ -99,7 +100,7 @@ class PursuitWorldRenderer(
             when (h.kind) {
                 HazardKind.OIL_POOL -> {
                     if (hydrofoil) {
-                        val pulse = 0.90f + 0.14f * sin(animClock * 18f)
+                        val pulse = WorldVisualEffects.oilWakePulseScale(animClock, reducedMotion)
                         shapes.color = fieryWakeOuter
                         shapes.ellipse(hx - 26f * pulse, h.screenY - 36f * pulse, 52f * pulse, 72f * pulse, 18)
                         shapes.color = fieryWakeCore
@@ -119,7 +120,7 @@ class PursuitWorldRenderer(
                     shapes.circle(hx, h.screenY, h.radius * 0.62f, 16)
                 }
                 HazardKind.BOMB_RETICLE -> {
-                    val pulseR = h.radius * (0.62f + 0.38f * sin(animClock * 18f))
+                    val pulseR = WorldVisualEffects.bombReticleInnerRadius(h.radius, animClock, reducedMotion)
                     shapes.color = reticleOuter
                     shapes.circle(hx, h.screenY, h.radius, 24)
                     shapes.color = reticleRing
@@ -174,7 +175,7 @@ class PursuitWorldRenderer(
             shapes.color = rigRampGlow
             shapes.rect(rx - 26f, ry - 34f, 52f, 68f)
             shapes.color = rigChevronColor
-            val scroll = (animClock * 42f) % 24f
+            val scroll = WorldVisualEffects.rigChevronScroll(animClock, reducedMotion)
             for (k in 0 until 3) {
                 val cy = ry - 26f + ((k * 20f + scroll) % 52f)
                 shapes.triangle(rx, cy + 9f, rx - 16f, cy - 3f, rx - 10f, cy - 3f)
@@ -210,7 +211,7 @@ class PursuitWorldRenderer(
             val tex = sprites.enemyTexture(e.kind)
             val tintRed = e.telegraphTimer > 0f
             if (tintRed) batch.setColor(1f, 0.58f, 0.48f, 1f)
-            val rot = if (e.spinoutTimer > 0f) e.spinoutTimer * 480f else 0f
+            val rot = WorldVisualEffects.enemySpinoutRotationDeg(e.spinoutTimer, reducedMotion)
             val targetH = when (e.kind) {
                 EnemyKind.BOSS_GOLIATH -> 220f
                 EnemyKind.BOSS_TYPHOON -> 228f
@@ -222,13 +223,15 @@ class PursuitWorldRenderer(
             if (tintRed) batch.setColor(1f, 1f, 1f, 1f)
         }
 
-        // Player (hidden while inside Weapons Rig bay or blinking during invuln)
+        // Player (hidden while inside Weapons Rig bay; steady translucent tint under Reduced Motion)
         if (engine.weaponsRig.phase != WeaponsRigPhase.DOCKING) {
-            val blinkVisible = engine.player.invulnTimer <= 0f || ((animClock * 16f).toInt() % 2 == 0)
-            if (blinkVisible) {
+            val invulnAlpha = WorldVisualEffects.playerInvulnAlpha(engine.player.invulnTimer, animClock, reducedMotion)
+            if (invulnAlpha > 0f) {
                 val pTex = sprites.playerTexture(engine.chassis, hydrofoil)
                 val leanAngle = (-engine.player.vx * 0.022f).coerceIn(-14f, 14f)
+                if (invulnAlpha < 1f) batch.setColor(1f, 1f, 1f, invulnAlpha)
                 drawAspectSprite(batch, pTex, px, py, 114f, rotationDeg = leanAngle)
+                if (invulnAlpha < 1f) batch.setColor(1f, 1f, 1f, 1f)
             }
         }
 
@@ -257,7 +260,7 @@ class PursuitWorldRenderer(
         // Player twin turbo exhaust / jet flames
         if (engine.weaponsRig.phase != WeaponsRigPhase.DOCKING) {
             val thrustFactor = ((engine.player.forwardSpeed - 240f) / 480f).coerceIn(0.25f, 1.5f)
-            val flicker = 0.85f + 0.30f * sin(animClock * 42f)
+            val flicker = WorldVisualEffects.exhaustFlickerScale(animClock, reducedMotion)
             val fLen = 14f + 22f * thrustFactor * flicker
             val outer = if (engine.player.nitroTimer > 0f || hydrofoil) flameBlue else flameGold
             shapes.color = outer
@@ -275,7 +278,7 @@ class PursuitWorldRenderer(
             val gy = e.screenY + 4f
             shapes.color = rotorBlur
             shapes.circle(gx, gy, 52f, 20)
-            val ang = animClock * 20f
+            val ang = WorldVisualEffects.gunshipRotorAngleRad(animClock, reducedMotion)
             val rx = cos(ang) * 52f
             val ry = sin(ang) * 52f
             shapes.color = rotorColor
@@ -329,7 +332,7 @@ class PursuitWorldRenderer(
         }
 
         // Overdrive speed streaks
-        if (engine.player.forwardSpeed > 590f) {
+        if (WorldVisualEffects.shouldDrawSpeedLines(engine.player.forwardSpeed, reducedMotion)) {
             shapes.color = speedLineColor
             for (s in 0 until 8) {
                 val lx = (playCenterX - 235f) + s * 67f

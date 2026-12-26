@@ -96,6 +96,14 @@ class PursuitEngine {
         private set
     var lastBossSectorIndex: Int = 0
         private set
+    var viewportWorldHeight: Float = 960f
+        private set
+
+    fun setViewportWorldHeight(worldHeight: Float) {
+        val clamped = worldHeight.coerceAtLeast(960f)
+        viewportWorldHeight = clamped
+        director.viewportWorldHeight = clamped
+    }
 
     val roadTrack = RoadTrack()
     val player = PlayerVehicleState()
@@ -432,6 +440,7 @@ class PursuitEngine {
             slotAAmmo = ammoScratch,
             dt = dt,
             events = pendingEvents,
+            viewportWorldHeight = viewportWorldHeight,
         )
         if (docked) {
             slotAAmmo = slotAGadget.maxAmmoFor(chassis)
@@ -451,8 +460,9 @@ class PursuitEngine {
             if (player.cannonHeat >= 1f) {
                 player.cannonOverheated = true
             }
-            director.spawnProjectile(ProjectileKind.PLAYER_CANNON, player.localX - 9f, player.screenY + 38f, 0f, 920f)
-            director.spawnProjectile(ProjectileKind.PLAYER_CANNON, player.localX + 9f, player.screenY + 38f, 0f, 920f)
+            val cannonVx = (player.vx * 0.35f).coerceIn(-160f, 160f)
+            director.spawnProjectile(ProjectileKind.PLAYER_CANNON, player.localX - 9f, player.screenY + 38f, cannonVx, 920f)
+            director.spawnProjectile(ProjectileKind.PLAYER_CANNON, player.localX + 9f, player.screenY + 38f, cannonVx, 920f)
             pendingEvents.add(SimEvent.CannonFired)
         }
 
@@ -462,14 +472,14 @@ class PursuitEngine {
             worldDist >= spec.targetDistance * 0.76f
         ) {
             director.bossSpawned = true
-            director.spawnEnemy(spec.bossKind, currentRoadSample.centerOffsetX, 1120f, difficulty)
+            director.spawnEnemy(spec.bossKind, currentRoadSample.centerOffsetX, director.bossSpawnTopY, difficulty)
             pendingEvents.add(SimEvent.BossAlert)
         } else if (gameMode == GameMode.ENDLESS) {
             val sectorIndex = (worldDist / 12_000f).toInt()
             if (sectorIndex > 0 && sectorIndex % 5 == 0 && sectorIndex > lastBossSectorIndex && !director.hasActiveBoss()) {
                 lastBossSectorIndex = sectorIndex
                 val bossKind = if (currentRoadSample.isWaterChannel) EnemyKind.BOSS_TYPHOON else EnemyKind.BOSS_GOLIATH
-                director.spawnEnemy(bossKind, currentRoadSample.centerOffsetX, 1120f, difficulty)
+                director.spawnEnemy(bossKind, currentRoadSample.centerOffsetX, director.bossSpawnTopY, difficulty)
                 pendingEvents.add(SimEvent.BossAlert)
             }
         }
