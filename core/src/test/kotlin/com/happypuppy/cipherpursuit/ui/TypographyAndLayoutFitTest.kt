@@ -222,7 +222,7 @@ class TypographyAndLayoutFitTest {
                     )
                     assertFitsBox("titleContracts", "CONTRACTS", PursuitTypography.BUTTON_PRIMARY, l.titlePlayContractsBtn)
                     assertFitsBox("titleEndless", "ENDLESS PURSUIT", PursuitTypography.BUTTON_PRIMARY, l.titlePlayEndlessBtn)
-                    assertFitsBox("titleGarage", "GARAGE & LOADOUT", PursuitTypography.BUTTON_PRIMARY, l.titleGarageBtn)
+                    assertFitsBox("titleGarage", "GARAGE & LOADOUT", PursuitTypography.BUTTON_PRIMARY, l.titleGarageBtn, 36f)
                     assertFitsBox("titleScores", "SCORES", PursuitTypography.BUTTON_SECONDARY_HALF, l.titleHighScoresBtn, 36f)
                     assertFitsBox("titleSettings", "SETTINGS", PursuitTypography.BUTTON_SECONDARY_HALF, l.titleSettingsBtn, 36f)
                     listOf(
@@ -247,9 +247,9 @@ class TypographyAndLayoutFitTest {
                         assertFitsBox("settings.$name", text, PursuitTypography.SETTINGS_ROW_HALF, rect, 46f)
                         assertContainsRect("$tag settings.$name", l.listCard, rect)
                     }
-                    assertFitsBox("settings.sens", "STEER SENSITIVITY: 1.6x", PursuitTypography.SETTINGS_ROW_FULL, l.settingsSensRow)
+                    assertFitsBox("settings.sens", "STEER SENSITIVITY: 1.6x", PursuitTypography.SETTINGS_ROW_FULL, l.settingsSensRow, 36f)
                     for (diff in DifficultyMode.entries) {
-                        assertFitsBox("settings.diff.${diff.name}", "DIFFICULTY: ${diff.label.uppercase()}", PursuitTypography.SETTINGS_ROW_FULL, l.settingsDiffRow)
+                        assertFitsBox("settings.diff.${diff.name}", "DIFFICULTY: ${diff.label.uppercase()}", PursuitTypography.SETTINGS_ROW_FULL, l.settingsDiffRow, 36f)
                     }
                     assertFitsBox("settings.about", "ABOUT & PRIVACY", PursuitTypography.SETTINGS_ABOUT, l.settingsAboutBtn, 36f)
                     assertFitsBox("settings.done", "DONE", PursuitTypography.BUTTON_PRIMARY, l.listBackBtn)
@@ -367,8 +367,8 @@ class TypographyAndLayoutFitTest {
                     assertNoOverlap("$tag garageSlotA", l.garageSlotARect, "garageSlotB", l.garageSlotBRect)
                     assertNoOverlap("$tag garageSlotA", l.garageSlotARect, "listBackBtn", l.listBackBtn)
                     for (gadget in GadgetType.entries) {
-                        assertFitsBox("garageSlotA.${gadget.name}", "A: ${gadget.shortLabel}", PursuitTypography.BUTTON_SECONDARY_HALF, l.garageSlotARect)
-                        assertFitsBox("garageSlotB.${gadget.name}", "B: ${gadget.shortLabel}", PursuitTypography.BUTTON_SECONDARY_HALF, l.garageSlotBRect)
+                        assertFitsBox("garageSlotA.${gadget.name}", "A: ${gadget.shortLabel}", PursuitTypography.BUTTON_SECONDARY_HALF, l.garageSlotARect, 40f)
+                        assertFitsBox("garageSlotB.${gadget.name}", "B: ${gadget.shortLabel}", PursuitTypography.BUTTON_SECONDARY_HALF, l.garageSlotBRect, 40f)
                     }
                     for (i in 0 until 3) {
                         val gRect = l.garageChassisRects[i]
@@ -452,23 +452,29 @@ class TypographyAndLayoutFitTest {
                     )
                     assertFitsBox("hudPause", "II", PursuitTypography.HUD_PAUSE, l.pauseBtn)
                     for (gadget in GadgetType.entries) {
-                        assertFitsBox("hudGadgetA.${gadget.name}", gadget.shortLabel, PursuitTypography.HUD_GADGET_A, l.gadgetABtn, 8f)
-                        assertFitsBox("hudGadgetB.${gadget.name}", gadget.shortLabel, PursuitTypography.HUD_GADGET_B, l.gadgetBBtn, 8f)
-                        assertFitsBox("hudRigSwapA.${gadget.name}", "SWAP A: ${gadget.shortLabel}", PursuitTypography.HUD_RIG_SWAP, l.rigSwapABtn, 8f)
-                        assertFitsBox("hudRigSwapB.${gadget.name}", "SWAP B: ${gadget.shortLabel}", PursuitTypography.HUD_RIG_SWAP, l.rigSwapBBtn, 8f)
+                        // Rig swap chips pair swap arrows (16u) + gadget icon (20u) + 2 gaps (12u) + "A: XXX"
+                        assertFitsBox("hudRigSwapA.${gadget.name}", "A: ${gadget.shortLabel}", PursuitTypography.HUD_RIG_SWAP, l.rigSwapABtn, 60f)
+                        assertFitsBox("hudRigSwapB.${gadget.name}", "B: ${gadget.shortLabel}", PursuitTypography.HUD_RIG_SWAP, l.rigSwapBBtn, 60f)
                     }
+                    // Gadget buttons show vector icon + compact corner numeric ammo badge ("0".."99")
+                    val ammoBadgeW = metrics.textWidth("99", PursuitTypography.HUD_GADGET_B)
+                    assertTrue("$tag HUD gadget ammo badge '99' ($ammoBadgeW) fits 32u pill", ammoBadgeW <= 32f - 4f)
                     assertTrue(
-                        "$tag HUD gadget A multiline height fits",
-                        metrics.multilineHeight(2, PursuitTypography.HUD_GADGET_A) <= l.gadgetABtn.h - 12f,
+                        "$tag HUD gadget ammo badge capHeight fits 22u pill",
+                        metrics.capInkHeight(PursuitTypography.HUD_GADGET_B) <= 22f - 4f,
                     )
                     assertTrue(
-                        "$tag HUD gadget B multiline height fits",
-                        metrics.multilineHeight(2, PursuitTypography.HUD_GADGET_B) <= l.gadgetBBtn.h - 12f,
+                        "$tag HUD gadget A icon + badge clearance fits",
+                        l.gadgetABtn.w >= 72f && l.gadgetABtn.h >= 72f,
                     )
-                    assertFitsBox("hudFire", "FIRE", PursuitTypography.HUD_FIRE, l.fireBtn, 8f)
                     assertTrue(
-                        "$tag hudFire icon + text vertical fit",
-                        metrics.capInkHeight(PursuitTypography.HUD_FIRE) + 28f <= l.fireBtn.h - 10f,
+                        "$tag HUD gadget B icon + badge clearance fits",
+                        l.gadgetBBtn.w >= 72f && l.gadgetBBtn.h >= 72f,
+                    )
+                    // Fire button is now Tier 1 icon-only centered reticle (diameter ~36.6u at scale 1.55)
+                    assertTrue(
+                        "$tag hudFire icon fits centered inside fireBtn",
+                        l.fireBtn.w >= 48f && l.fireBtn.h >= 48f && l.fireBtn.h >= 37f + 16f,
                     )
                     assertFitsBox("hudSteerCaption", "DRAG STEER / THROTTLE", PursuitTypography.HUD_STEER_CAPTION, l.steerDeck, 36f)
                     assertTrue(

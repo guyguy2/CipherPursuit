@@ -71,14 +71,11 @@ class PursuitUiOverlay(
     private val steerCaptionColor = Color(0.58f, 0.64f, 0.72f, 0.55f)
     private val gadgetReadyBg = Color(0.08f, 0.14f, 0.24f, 0.90f)
     private val gadgetCooldownBg = Color(0.08f, 0.10f, 0.16f, 0.72f)
+    private val gadgetCooldownScrim = Color(0.02f, 0.04f, 0.09f, 0.56f)
 
     // Cached HUD formatted strings (dirty-checked on primitive keys to avoid per-frame allocations)
     private var cachedScore: Int = Int.MIN_VALUE
     private var cachedScoreText: String = "0"
-    private var cachedAmmoA: Int = Int.MIN_VALUE
-    private var cachedAmmoAText: String = "0"
-    private var cachedAmmoB: Int = Int.MIN_VALUE
-    private var cachedAmmoBText: String = "0"
     private var cachedSubIsContract: Boolean = false
     private var cachedSubCombo: Int = Int.MIN_VALUE
     private var cachedSubMetric: Int = Int.MIN_VALUE
@@ -325,6 +322,9 @@ class PursuitUiOverlay(
         GameUiPrimitives.drawButton(shapes, layout.titlePlayContractsBtn, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawButton(shapes, layout.titlePlayEndlessBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawButton(shapes, layout.titleGarageBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE)
+        val garageTextCx = drawCenteredIconAndComputeTextCx(shapes, font, layout.titleGarageBtn, "GARAGE & LOADOUT", PursuitTypography.BUTTON_PRIMARY, iconR = 9f, gap = 8f) { icx, icy ->
+            UiIcons.drawWrenchIcon(shapes, icx, icy, GameUiPalette.ACCENT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, 0.78f)
+        }
         GameUiPrimitives.drawButton(shapes, layout.titleHighScoresBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE)
         GameUiPrimitives.drawButton(shapes, layout.titleSettingsBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE)
         val hsTextCx = drawCenteredIconAndComputeTextCx(shapes, font, layout.titleHighScoresBtn, "SCORES", PursuitTypography.BUTTON_SECONDARY_HALF, iconR = 9f, gap = 7f) { icx, icy ->
@@ -352,7 +352,7 @@ class PursuitUiOverlay(
 
         drawButtonLabel(batch, font, layout.titlePlayContractsBtn, "CONTRACTS", GameUiPalette.DARK_INK)
         drawButtonLabel(batch, font, layout.titlePlayEndlessBtn, "ENDLESS PURSUIT", GameUiPalette.TEXT_PRIMARY)
-        drawButtonLabel(batch, font, layout.titleGarageBtn, "GARAGE & LOADOUT", GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, "GARAGE & LOADOUT", garageTextCx, layout.titleGarageBtn.y + layout.titleGarageBtn.h * 0.5f, fontScaleBase * PursuitTypography.BUTTON_PRIMARY, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, "SCORES", hsTextCx, layout.titleHighScoresBtn.y + layout.titleHighScoresBtn.h * 0.5f, fontScaleBase * PursuitTypography.BUTTON_SECONDARY_HALF, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, "SETTINGS", setTextCx, layout.titleSettingsBtn.y + layout.titleSettingsBtn.h * 0.5f, fontScaleBase * PursuitTypography.BUTTON_SECONDARY_HALF, GameUiPalette.TEXT_PRIMARY)
         batch.end()
@@ -472,8 +472,16 @@ class PursuitUiOverlay(
                 if (selected) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.BORDER_SUBTLE,
             )
         }
+        val slotALabel = SLOT_A_LABELS[settings.slotAGadget.ordinal]
+        val slotBLabel = SLOT_B_LABELS[settings.slotBGadget.ordinal]
         GameUiPrimitives.drawButton(shapes, layout.garageSlotARect, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_PRIMARY)
+        val slotATextCx = drawCenteredIconAndComputeTextCx(shapes, font, layout.garageSlotARect, slotALabel, PursuitTypography.BUTTON_SECONDARY_HALF, iconR = 11f, gap = 8f) { icx, icy ->
+            UiIcons.drawGadgetIcon(shapes, settings.slotAGadget, icx, icy, GameUiPalette.ACCENT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, 0.90f)
+        }
         GameUiPrimitives.drawButton(shapes, layout.garageSlotBRect, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_WARN)
+        val slotBTextCx = drawCenteredIconAndComputeTextCx(shapes, font, layout.garageSlotBRect, slotBLabel, PursuitTypography.BUTTON_SECONDARY_HALF, iconR = 11f, gap = 8f) { icx, icy ->
+            UiIcons.drawGadgetIcon(shapes, settings.slotBGadget, icx, icy, GameUiPalette.ACCENT_WARN, GameUiPalette.SURFACE_ELEVATED, 0.90f)
+        }
         GameUiPrimitives.drawButton(shapes, layout.listBackBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE)
         val garageBackTextCx = drawCenteredIconAndComputeTextCx(shapes, font, layout.listBackBtn, "BACK", PursuitTypography.BUTTON_PRIMARY, iconR = 9f, gap = 8f) { icx, icy ->
             UiIcons.drawBackArrowIcon(shapes, icx, icy, GameUiPalette.TEXT_PRIMARY, 0.78f)
@@ -512,8 +520,8 @@ class PursuitUiOverlay(
                 if (selected) GameUiPalette.ACCENT_PRIMARY else if (unlocked) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_WARN,
             )
         }
-        drawButtonLabel(batch, font, layout.garageSlotARect, "A: ${settings.slotAGadget.shortLabel}", GameUiPalette.ACCENT_PRIMARY, PursuitTypography.BUTTON_SECONDARY_HALF)
-        drawButtonLabel(batch, font, layout.garageSlotBRect, "B: ${settings.slotBGadget.shortLabel}", GameUiPalette.ACCENT_WARN, PursuitTypography.BUTTON_SECONDARY_HALF)
+        GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, slotALabel, slotATextCx, layout.garageSlotARect.y + layout.garageSlotARect.h * 0.5f, fontScaleBase * PursuitTypography.BUTTON_SECONDARY_HALF, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, slotBLabel, slotBTextCx, layout.garageSlotBRect.y + layout.garageSlotBRect.h * 0.5f, fontScaleBase * PursuitTypography.BUTTON_SECONDARY_HALF, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, "BACK", garageBackTextCx, layout.listBackBtn.y + layout.listBackBtn.h * 0.5f, fontScaleBase * PursuitTypography.BUTTON_PRIMARY, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
@@ -638,8 +646,16 @@ class PursuitUiOverlay(
         drawToggleDot(shapes, layout.settingsAutoFireRow, settings.autoFire)
         drawToggleDot(shapes, layout.settingsLeftHandRow, settings.leftHandedHud)
 
+        val sensLabel = "STEER SENSITIVITY: ${((settings.steerSensitivity * 10f).toInt() / 10f)}x"
+        val diffLabel = "DIFFICULTY: ${settings.difficulty.label.uppercase()}"
         GameUiPrimitives.drawButton(shapes, layout.settingsSensRow, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE)
+        val sensTextCx = drawCenteredIconAndComputeTextCx(shapes, font, layout.settingsSensRow, sensLabel, PursuitTypography.SETTINGS_ROW_FULL, iconR = 9f, gap = 8f) { icx, icy ->
+            UiIcons.drawSteeringWheelIcon(shapes, icx, icy, GameUiPalette.TEXT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, 0.78f)
+        }
         GameUiPrimitives.drawButton(shapes, layout.settingsDiffRow, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE)
+        val diffTextCx = drawCenteredIconAndComputeTextCx(shapes, font, layout.settingsDiffRow, diffLabel, PursuitTypography.SETTINGS_ROW_FULL, iconR = 9f, gap = 8f) { icx, icy ->
+            UiIcons.drawDifficultyBarsIcon(shapes, icx, icy, GameUiPalette.ACCENT_PRIMARY, GameUiPalette.BORDER_SUBTLE, settings.difficulty.ordinal + 1, 0.80f)
+        }
         GameUiPrimitives.drawButton(shapes, layout.settingsAboutBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_PRIMARY)
         val aboutBtnTextCx = drawCenteredIconAndComputeTextCx(shapes, font, layout.settingsAboutBtn, "ABOUT & PRIVACY", PursuitTypography.SETTINGS_ABOUT, iconR = 9f, gap = 8f) { icx, icy ->
             UiIcons.drawInfoIcon(shapes, icx, icy, GameUiPalette.ACCENT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, 0.78f)
@@ -659,8 +675,8 @@ class PursuitUiOverlay(
         GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, "RED.MOT", motCx, layout.settingsMotionRow.y + layout.settingsMotionRow.h * 0.5f, fontScaleBase * PursuitTypography.SETTINGS_ROW_HALF, if (settings.reducedMotion) GameUiPalette.TEXT_PRIMARY else GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, "AUTO-FIRE", afCx, layout.settingsAutoFireRow.y + layout.settingsAutoFireRow.h * 0.5f, fontScaleBase * PursuitTypography.SETTINGS_ROW_HALF, if (settings.autoFire) GameUiPalette.TEXT_PRIMARY else GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, "LEFT HUD", lhCx, layout.settingsLeftHandRow.y + layout.settingsLeftHandRow.h * 0.5f, fontScaleBase * PursuitTypography.SETTINGS_ROW_HALF, if (settings.leftHandedHud) GameUiPalette.TEXT_PRIMARY else GameUiPalette.TEXT_SECONDARY)
-        drawButtonLabel(batch, font, layout.settingsSensRow, "STEER SENSITIVITY: ${((settings.steerSensitivity * 10f).toInt() / 10f)}x", GameUiPalette.TEXT_PRIMARY, PursuitTypography.SETTINGS_ROW_FULL)
-        drawButtonLabel(batch, font, layout.settingsDiffRow, "DIFFICULTY: ${settings.difficulty.label.uppercase()}", GameUiPalette.ACCENT_PRIMARY, PursuitTypography.SETTINGS_ROW_FULL)
+        GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, sensLabel, sensTextCx, layout.settingsSensRow.y + layout.settingsSensRow.h * 0.5f, fontScaleBase * PursuitTypography.SETTINGS_ROW_FULL, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, diffLabel, diffTextCx, layout.settingsDiffRow.y + layout.settingsDiffRow.h * 0.5f, fontScaleBase * PursuitTypography.SETTINGS_ROW_FULL, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, "ABOUT & PRIVACY", aboutBtnTextCx, layout.settingsAboutBtn.y + layout.settingsAboutBtn.h * 0.5f, fontScaleBase * PursuitTypography.SETTINGS_ABOUT, GameUiPalette.ACCENT_PRIMARY)
         drawButtonLabel(batch, font, layout.listBackBtn, "DONE", GameUiPalette.DARK_INK)
         batch.end()
@@ -782,6 +798,11 @@ class PursuitUiOverlay(
             shapes.rect(bx, by, bw * (activeBoss.hp.toFloat() / activeBoss.maxHp.toFloat()).coerceIn(0f, 1f), 10f)
         }
 
+        var rigSwapATextCx = 0f
+        var rigSwapBTextCx = 0f
+        val rigSwapALabel = SLOT_A_LABELS[engine.slotAGadget.ordinal]
+        val rigSwapBLabel = SLOT_B_LABELS[engine.slotBGadget.ordinal]
+
         // Steering deck & Gadget Buttons (only when PLAYING)
         if (engine.phase == GamePhase.PLAYING) {
             GameUiPrimitives.drawButton(shapes, layout.steerDeck, steerDeckBg, steerDeckBorder, radius = 14f)
@@ -795,24 +816,54 @@ class PursuitUiOverlay(
             shapes.color = GameUiPalette.ACCENT_PRIMARY
             shapes.rect(barX - 3f, markerY - 6f, 12f, 12f)
 
-            drawGadgetButton(shapes, layout.gadgetABtn, engine.slotAAmmo, engine.slotACooldown, GameUiPalette.ACCENT_PRIMARY)
-            drawGadgetButton(shapes, layout.gadgetBBtn, engine.slotBAmmo, engine.slotBCooldown, GameUiPalette.ACCENT_WARN)
+            drawGadgetButton(
+                shapes,
+                layout.gadgetABtn,
+                engine.slotAGadget,
+                engine.slotAAmmo,
+                engine.slotACooldown,
+                engine.slotAGadget.cooldownFor(engine.chassis),
+                GameUiPalette.ACCENT_PRIMARY,
+                iconScale = 1.28f,
+            )
+            drawGadgetButton(
+                shapes,
+                layout.gadgetBBtn,
+                engine.slotBGadget,
+                engine.slotBAmmo,
+                engine.slotBCooldown,
+                engine.slotBGadget.cooldownFor(engine.chassis),
+                GameUiPalette.ACCENT_WARN,
+                iconScale = 1.16f,
+            )
             if (!settings.autoFire) {
                 GameUiPrimitives.drawButton(shapes, layout.fireBtn, fireBtnBg, GameUiPalette.ACCENT_DANGER, radius = 14f)
                 UiIcons.drawReticleIcon(
                     shapes,
                     layout.fireBtn.x + layout.fireBtn.w * 0.5f,
-                    layout.fireBtn.y + layout.fireBtn.h * 0.64f,
+                    layout.fireBtn.y + layout.fireBtn.h * 0.5f,
                     GameUiPalette.ACCENT_DANGER,
                     fireBtnBg,
                     muted = false,
-                    scale = 1.0f,
+                    scale = 1.55f,
                 )
             }
 
             if (engine.weaponsRig.phase == WeaponsRigPhase.DOCKING) {
                 GameUiPrimitives.drawButton(shapes, layout.rigSwapABtn, GameUiPalette.SURFACE_CARD, GameUiPalette.ACCENT_PRIMARY)
+                rigSwapATextCx = drawCenteredDualIconAndComputeTextCx(
+                    shapes, font, layout.rigSwapABtn, rigSwapALabel, PursuitTypography.HUD_RIG_SWAP,
+                    icon1R = 8f, icon2R = 10f, gap = 6f,
+                    drawIcon1 = { icx, icy -> UiIcons.drawSwapArrowsIcon(shapes, icx, icy, GameUiPalette.ACCENT_PRIMARY, muted = false, scale = 0.72f) },
+                    drawIcon2 = { icx, icy -> UiIcons.drawGadgetIcon(shapes, engine.slotAGadget, icx, icy, GameUiPalette.ACCENT_PRIMARY, GameUiPalette.SURFACE_CARD, scale = 0.82f) },
+                )
                 GameUiPrimitives.drawButton(shapes, layout.rigSwapBBtn, GameUiPalette.SURFACE_CARD, GameUiPalette.ACCENT_WARN)
+                rigSwapBTextCx = drawCenteredDualIconAndComputeTextCx(
+                    shapes, font, layout.rigSwapBBtn, rigSwapBLabel, PursuitTypography.HUD_RIG_SWAP,
+                    icon1R = 8f, icon2R = 10f, gap = 6f,
+                    drawIcon1 = { icx, icy -> UiIcons.drawSwapArrowsIcon(shapes, icx, icy, GameUiPalette.ACCENT_WARN, muted = false, scale = 0.72f) },
+                    drawIcon2 = { icx, icy -> UiIcons.drawGadgetIcon(shapes, engine.slotBGadget, icx, icy, GameUiPalette.ACCENT_WARN, GameUiPalette.SURFACE_CARD, scale = 0.82f) },
+                )
             } else if (engine.roadTrack.isForkGantryAhead(engine.worldDist)) {
                 val bannerY = layout.hudBar.y - 48f
                 val forkHalfW = measureTextWidth(font, "FORK AHEAD", PursuitTypography.HUD_BANNER) * 0.5f
@@ -873,33 +924,8 @@ class PursuitUiOverlay(
         }
 
         if (engine.phase == GamePhase.PLAYING) {
-            if (engine.slotAAmmo != cachedAmmoA) {
-                cachedAmmoA = engine.slotAAmmo
-                cachedAmmoAText = engine.slotAAmmo.toString()
-            }
-            if (engine.slotBAmmo != cachedAmmoB) {
-                cachedAmmoB = engine.slotBAmmo
-                cachedAmmoBText = engine.slotBAmmo.toString()
-            }
-            drawStackedButtonLabel(
-                batch, font, layout.gadgetABtn,
-                engine.slotAGadget.shortLabel, cachedAmmoAText,
-                GameUiPalette.TEXT_PRIMARY, PursuitTypography.HUD_GADGET_A,
-            )
-            drawStackedButtonLabel(
-                batch, font, layout.gadgetBBtn,
-                engine.slotBGadget.shortLabel, cachedAmmoBText,
-                GameUiPalette.TEXT_PRIMARY, PursuitTypography.HUD_GADGET_B,
-            )
-            if (!settings.autoFire) {
-                GameUiPrimitives.drawCenteredText(
-                    batch, font, layoutGlyph, "FIRE",
-                    layout.fireBtn.x + layout.fireBtn.w * 0.5f,
-                    layout.fireBtn.y + layout.fireBtn.h * 0.25f,
-                    fontScaleBase * PursuitTypography.HUD_FIRE,
-                    GameUiPalette.ACCENT_DANGER,
-                )
-            }
+            drawGadgetAmmoBadgeText(batch, font, layout.gadgetABtn, engine.slotAAmmo, engine.slotACooldown)
+            drawGadgetAmmoBadgeText(batch, font, layout.gadgetBBtn, engine.slotBAmmo, engine.slotBCooldown)
             GameUiPrimitives.drawCenteredText(
                 batch, font, layoutGlyph, "DRAG STEER / THROTTLE",
                 layout.steerDeck.x + layout.steerDeck.w * 0.5f,
@@ -917,8 +943,8 @@ class PursuitUiOverlay(
                         layout.worldW * 0.5f, layout.rigSwapABtn.y + 92f,
                         fontScaleBase * PursuitTypography.HUD_BANNER_LONG, GameUiPalette.ACCENT_SUCCESS,
                     )
-                    drawButtonLabel(batch, font, layout.rigSwapABtn, "SWAP A: ${engine.slotAGadget.shortLabel}", GameUiPalette.ACCENT_PRIMARY, PursuitTypography.HUD_RIG_SWAP)
-                    drawButtonLabel(batch, font, layout.rigSwapBBtn, "SWAP B: ${engine.slotBGadget.shortLabel}", GameUiPalette.ACCENT_WARN, PursuitTypography.HUD_RIG_SWAP)
+                    GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, rigSwapALabel, rigSwapATextCx, layout.rigSwapABtn.y + layout.rigSwapABtn.h * 0.5f, fontScaleBase * PursuitTypography.HUD_RIG_SWAP, GameUiPalette.ACCENT_PRIMARY)
+                    GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, rigSwapBLabel, rigSwapBTextCx, layout.rigSwapBBtn.y + layout.rigSwapBBtn.h * 0.5f, fontScaleBase * PursuitTypography.HUD_RIG_SWAP, GameUiPalette.ACCENT_WARN)
                 }
                 engine.roadTrack.isForkGantryAhead(engine.worldDist) ->
                     GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, "FORK AHEAD", layout.worldW * 0.5f, bannerY, fontScaleBase * PursuitTypography.HUD_BANNER, GameUiPalette.ACCENT_WARN)
@@ -1120,6 +1146,27 @@ class PursuitUiOverlay(
         return iconCx + iconR + gap + textW * 0.5f
     }
 
+    private inline fun drawCenteredDualIconAndComputeTextCx(
+        shapes: ShapeRenderer,
+        font: BitmapFont,
+        rect: RectBounds,
+        text: String,
+        relScale: Float,
+        icon1R: Float,
+        icon2R: Float,
+        gap: Float,
+        drawIcon1: (Float, Float) -> Unit,
+        drawIcon2: (Float, Float) -> Unit,
+    ): Float {
+        val textW = measureTextWidth(font, text, relScale)
+        val totalW = icon1R * 2f + gap + icon2R * 2f + gap + textW
+        val startX = rect.x + (rect.w - totalW) * 0.5f
+        val cy = rect.y + rect.h * 0.5f
+        drawIcon1(startX + icon1R, cy)
+        drawIcon2(startX + icon1R * 2f + gap + icon2R, cy)
+        return startX + icon1R * 2f + gap + icon2R * 2f + gap + textW * 0.5f
+    }
+
     private fun drawTogglePill(shapes: ShapeRenderer, rect: RectBounds, enabled: Boolean) {
         GameUiPrimitives.drawButton(
             shapes,
@@ -1132,14 +1179,104 @@ class PursuitUiOverlay(
     private fun drawGadgetButton(
         shapes: ShapeRenderer,
         rect: RectBounds,
+        gadget: GadgetType,
         ammo: Int,
         cooldown: Float,
+        maxCooldown: Float,
         accent: Color,
+        iconScale: Float,
     ) {
         val ready = ammo > 0 && cooldown <= 0f
         val bg = if (ready) gadgetReadyBg else gadgetCooldownBg
         val border = if (ready) accent else GameUiPalette.BORDER_SUBTLE
         GameUiPrimitives.drawButton(shapes, rect, bg, border, radius = 14f)
+
+        if (ammo > 0 && cooldown > 0f) {
+            val frac = (cooldown / maxCooldown.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
+            val veilH = (rect.h - 6f) * frac
+            if (veilH > 2f) {
+                GameUiPrimitives.drawRoundedRectFilled(
+                    shapes,
+                    rect.x + 3f,
+                    rect.y + 3f,
+                    rect.w - 6f,
+                    veilH,
+                    11f,
+                    gadgetCooldownScrim,
+                )
+            }
+            val barTrackW = rect.w - 16f
+            val barX = rect.x + 8f
+            val barY = rect.y + rect.h - 9f
+            shapes.color = GameUiPalette.BORDER_SUBTLE
+            shapes.rect(barX, barY, barTrackW, 3.5f)
+            shapes.color = accent
+            shapes.rect(barX, barY, barTrackW * (1f - frac), 3.5f)
+        }
+
+        UiIcons.drawGadgetIcon(
+            shapes,
+            gadget,
+            rect.x + rect.w * 0.5f,
+            rect.y + rect.h * 0.58f,
+            if (ready) accent else GameUiPalette.TEXT_SECONDARY,
+            bg,
+            iconScale,
+        )
+
+        val badgeW = if (ammo >= 10) GADGET_BADGE_W_WIDE else GADGET_BADGE_W_NARROW
+        val badgeX = rect.x + rect.w - badgeW - GADGET_BADGE_INSET
+        val badgeY = rect.y + GADGET_BADGE_INSET
+        val badgeBorder = when {
+            ammo <= 0 -> GameUiPalette.ACCENT_DANGER
+            ready -> accent
+            else -> GameUiPalette.BORDER_SUBTLE
+        }
+        GameUiPrimitives.drawRoundedRectFilled(
+            shapes,
+            badgeX - 1.2f,
+            badgeY - 1.2f,
+            badgeW + 2.4f,
+            GADGET_BADGE_H + 2.4f,
+            7.2f,
+            badgeBorder,
+        )
+        GameUiPrimitives.drawRoundedRectFilled(
+            shapes,
+            badgeX,
+            badgeY,
+            badgeW,
+            GADGET_BADGE_H,
+            6f,
+            GameUiPalette.BG_CANVAS,
+        )
+    }
+
+    private fun drawGadgetAmmoBadgeText(
+        batch: SpriteBatch,
+        font: BitmapFont,
+        rect: RectBounds,
+        ammo: Int,
+        cooldown: Float,
+    ) {
+        val badgeW = if (ammo >= 10) GADGET_BADGE_W_WIDE else GADGET_BADGE_W_NARROW
+        val badgeCx = rect.x + rect.w - GADGET_BADGE_INSET - badgeW * 0.5f
+        val badgeCy = rect.y + GADGET_BADGE_INSET + GADGET_BADGE_H * 0.5f
+        val color = when {
+            ammo <= 0 -> GameUiPalette.ACCENT_DANGER
+            cooldown <= 0f -> GameUiPalette.TEXT_PRIMARY
+            else -> GameUiPalette.TEXT_SECONDARY
+        }
+        GameUiPrimitives.drawCenteredText(
+            batch,
+            font,
+            layoutGlyph,
+            AMMO_TEXT_CACHE[ammo.coerceIn(0, 99)],
+            badgeCx,
+            badgeCy,
+            fontScaleBase * PursuitTypography.HUD_GADGET_B,
+            color,
+        )
     }
 
     private fun drawButtonLabel(
@@ -1159,24 +1296,16 @@ class PursuitUiOverlay(
         )
     }
 
-    private fun drawStackedButtonLabel(
-        batch: SpriteBatch,
-        font: BitmapFont,
-        rect: RectBounds,
-        topText: String,
-        bottomText: String,
-        color: Color,
-        relScale: Float,
-    ) {
-        val cx = rect.x + rect.w * 0.5f
-        val scale = fontScaleBase * relScale
-        GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, topText, cx, rect.y + rect.h * 0.66f, scale, color)
-        GameUiPrimitives.drawCenteredText(batch, font, layoutGlyph, bottomText, cx, rect.y + rect.h * 0.32f, scale, color)
-    }
-
     private fun onOff(v: Boolean): String = if (v) "ON" else "OFF"
 
     companion object {
+        private const val GADGET_BADGE_W_NARROW = 22f
+        private const val GADGET_BADGE_W_WIDE = 32f
+        private const val GADGET_BADGE_H = 22f
+        private const val GADGET_BADGE_INSET = 5f
         private val BIOME_TAB_NAMES = arrayOf("METRO", "CANYON", "ALPINE", "COAST")
+        private val AMMO_TEXT_CACHE = Array(100) { it.toString() }
+        private val SLOT_A_LABELS = Array(GadgetType.entries.size) { "A: ${GadgetType.entries[it].shortLabel}" }
+        private val SLOT_B_LABELS = Array(GadgetType.entries.size) { "B: ${GadgetType.entries[it].shortLabel}" }
     }
 }

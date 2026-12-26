@@ -23,11 +23,20 @@ object PursuitUiControls {
     fun controlsFor(layout: PursuitLayoutSnapshot): List<PursuitIconControlSpec> = listOf(
         // In-game HUD
         PursuitIconControlSpec("hud_pause", "Pause game", PursuitControlTier.ICON_ONLY, "hud", layout.pauseBtn),
-        PursuitIconControlSpec("hud_fire", "Fire weapon", PursuitControlTier.ICON_AND_LABEL, "hud", layout.fireBtn),
+        PursuitIconControlSpec("gameplay_gadget_a", "Use gadget slot A", PursuitControlTier.ICON_ONLY, "hud", layout.gadgetABtn),
+        PursuitIconControlSpec("gameplay_gadget_b", "Use gadget slot B", PursuitControlTier.ICON_ONLY, "hud", layout.gadgetBBtn),
+        PursuitIconControlSpec("gameplay_fire", "Fire weapon", PursuitControlTier.ICON_ONLY, "hud", layout.fireBtn),
+        PursuitIconControlSpec("rig_swap_a", "Swap gadget slot A at weapons rig", PursuitControlTier.ICON_AND_LABEL, "hud", layout.rigSwapABtn),
+        PursuitIconControlSpec("rig_swap_b", "Swap gadget slot B at weapons rig", PursuitControlTier.ICON_AND_LABEL, "hud", layout.rigSwapBBtn),
 
         // Title screen
+        PursuitIconControlSpec("title_garage", "Open garage and loadout", PursuitControlTier.ICON_AND_LABEL, "title", layout.titleGarageBtn),
         PursuitIconControlSpec("title_scores", "Open high scores", PursuitControlTier.ICON_AND_LABEL, "title", layout.titleHighScoresBtn),
         PursuitIconControlSpec("title_settings", "Open settings", PursuitControlTier.ICON_AND_LABEL, "title", layout.titleSettingsBtn),
+
+        // Garage subscreen
+        PursuitIconControlSpec("garage_slot_a", "Cycle gadget slot A", PursuitControlTier.ICON_AND_LABEL, "garage", layout.garageSlotARect),
+        PursuitIconControlSpec("garage_slot_b", "Cycle gadget slot B", PursuitControlTier.ICON_AND_LABEL, "garage", layout.garageSlotBRect),
 
         // Subscreen back buttons
         PursuitIconControlSpec("subscreen_back", "Back to previous screen", PursuitControlTier.ICON_AND_LABEL, "subscreen", layout.listBackBtn),
@@ -48,6 +57,8 @@ object PursuitUiControls {
         PursuitIconControlSpec("settings_motion", "Toggle reduced motion", PursuitControlTier.ICON_AND_LABEL, "settings", layout.settingsMotionRow),
         PursuitIconControlSpec("settings_auto_fire", "Toggle auto-fire", PursuitControlTier.ICON_AND_LABEL, "settings", layout.settingsAutoFireRow),
         PursuitIconControlSpec("settings_left_hud", "Toggle left-handed HUD", PursuitControlTier.ICON_AND_LABEL, "settings", layout.settingsLeftHandRow),
+        PursuitIconControlSpec("settings_sensitivity", "Cycle steering sensitivity", PursuitControlTier.ICON_AND_LABEL, "settings", layout.settingsSensRow),
+        PursuitIconControlSpec("settings_difficulty", "Cycle difficulty", PursuitControlTier.ICON_AND_LABEL, "settings", layout.settingsDiffRow),
         PursuitIconControlSpec("settings_about", "About and privacy", PursuitControlTier.ICON_AND_LABEL, "settings", layout.settingsAboutBtn),
 
         // About modal
